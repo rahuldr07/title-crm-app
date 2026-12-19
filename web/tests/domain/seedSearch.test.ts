@@ -147,7 +147,7 @@ describe('a word that is also a filter word', () => {
     expect(r.chips.map((c) => c.label)).toEqual(['Late'])
     expect(find(LATE_MARK).orders?.total).toBe(0)
     const settings = localGroups(ADMIN, LATE_MARK, ACCOUNT).find((g) => g.heading === 'Settings')
-    expect(settings?.items.map((i) => i.label)).toEqual(['Attendance rules and sites'])
+    expect(settings?.items.map((i) => i.label)).toEqual(['Attendance rules and locations'])
   })
 })
 

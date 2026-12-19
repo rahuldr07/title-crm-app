@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { WAITS } from '@/data/workflow'
 import { nextStep } from '@/domain/orders/nextStep'
 import { seedRated, seedServer, seedStep, stageKeyOf } from '@/domain/orders/stepView'
-import { moveChoices, railSteps, sectionOf } from '@/features/production/orders/detail/orderView'
+import { moveChoices, railSteps, tabOf } from '@/features/production/orders/detail/orderView'
 
 const names: Record<string, string> = { us: 'Uma Sankar', jp: 'JP Ramesh', ak: 'Ashok S' }
 const name = (id: string) => names[id] ?? id
@@ -110,18 +110,26 @@ describe('seedRated', () => {
   })
 })
 
-describe('sectionOf', () => {
-  it('maps the old tab links to the section that took their place', () => {
-    expect(['Details', 'Assignment', 'Quality', 'Costs', 'History', 'Notes', 'County links', 'Documents', 'Nope'].map(sectionOf)).toEqual([
-      'order',
-      'rail',
-      'work',
-      'charges',
-      'activity',
-      'activity',
-      'links',
-      'order',
-      null,
+describe('tabOf', () => {
+  it('opens the tab an old or new link names, and Details for anything else', () => {
+    expect(['Details', 'Assignment', 'Quality', 'Costs', 'History', 'Notes', 'County links', 'county', 'Documents', 'credit card', 'Pricing', 'Nope', undefined].map((t) => tabOf(t, true))).toEqual([
+      'Details',
+      'Details',
+      'QC Rating',
+      'Credit Card',
+      'History',
+      'Notes',
+      'County Links',
+      'County Links',
+      'Documents',
+      'Credit Card',
+      'Pricing',
+      'Details',
+      'Details',
     ])
+  })
+
+  it('keeps Pricing closed to someone without pricing', () => {
+    expect(tabOf('Pricing', false)).toBe('Details')
   })
 })

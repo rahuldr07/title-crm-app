@@ -19,13 +19,15 @@ import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import type { Invoice } from '@/data/types'
 import { AllInvoices } from './AllInvoices'
 import { Ageing } from './Ageing'
+import { useVariant } from '@/shared/lib/appearance'
 import { BillingMonth, type BillRow } from './BillingSteps'
-import { billingView, plural, seedMonth, seedMonths, VIEWS, type BillingView } from './billingMonth'
+import { billingView, plural, seedMonth, seedMonths, viewsFor, type BillingView } from './billingMonth'
 import { invoiceCsv } from './invoiceView'
 import { ServerBilling } from './ServerBilling'
 import { ToBill } from './ToBill'
 
 function Billing() {
+  const reference = useVariant() === 'reference'
   const { toast } = useUi()
   const navigate = useGo()
   const search = useSearch({ from: '/billing' })
@@ -143,8 +145,9 @@ function Billing() {
       ),
     }))
 
-  const labels = VIEWS.map(([, l]) => l)
-  const label = VIEWS.find(([v]) => v === view)?.[1] ?? 'This month'
+  const views = viewsFor(reference)
+  const labels = views.map(([, l]) => l)
+  const label = views.find(([v]) => v === view)?.[1] ?? 'This month'
 
   return (
     <>
@@ -160,11 +163,12 @@ function Billing() {
             onSelect: () => setGrid(true),
           },
         ]}
-        tabs={<Tabs id="billing" tabs={labels} value={label} onChange={(l) => go(VIEWS.find(([, x]) => x === l)?.[0] ?? 'month')} />}
+        tabs={<Tabs id="billing" tabs={labels} value={label} onChange={(l) => go(views.find(([, x]) => x === l)?.[0] ?? 'month')} />}
       />
       <TabPanel id="billing" index={labels.indexOf(label)}>
         {view === 'month' ? (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={d.figures.late > 0 ? `${money(d.figures.late)} late across ${plural(d.overdue.length, 'invoice')}` : null}
@@ -176,7 +180,7 @@ function Billing() {
               { title: 'To bill', value: money(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${month}`, value: money(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: money(d.figures.paid), detail: d.figures.invoiced ? `${Math.round((d.figures.paid / d.figures.invoiced) * 100)}% collected` : 'nothing invoiced yet' },
-              { title: 'Late from earlier', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
+              { title: reference ? 'Earlier overdue invoices' : 'Late from earlier', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
             ]}
           />
         ) : view === 'invoices' ? (

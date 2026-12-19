@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { KIND_LABEL, type ApprovalKind, type ApprovalRow } from '@/domain/approvals/approvals'
+import { kindLabel, rowLabel, type ApprovalKind, type ApprovalRow } from '@/domain/approvals/approvals'
 import { useApprovals } from '@/domain/approvals/useApprovals'
 import { useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -8,6 +8,7 @@ import { useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
 import { useLoanWritesPending } from '@/domain/loans/useLoansServer'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useVariant } from '@/shared/lib/appearance'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -27,6 +28,8 @@ interface Decided {
 }
 
 export default function ApprovalsPage() {
+  const ui = useVariant()
+  const reference = ui === 'reference'
   const { authority } = useSession()
   const server = authority === 'server'
   const { waiting, mine, loading, fault } = useApprovals()
@@ -51,7 +54,7 @@ export default function ApprovalsPage() {
     if (stale) go({ to: '/approvals', search: {}, replace: true })
   }, [stale, go])
   const record = (row: ApprovalRow, outcome: Outcome, note?: string) =>
-    setDecided((list) => [{ id: row.id, outcome, text: decidedText(row, note) }, ...list.filter((d) => d.id !== row.id)])
+    setDecided((list) => [{ id: row.id, outcome, text: decidedText({ ...row, label: rowLabel(row, ui) }, note) }, ...list.filter((d) => d.id !== row.id)])
 
   const approveClean = () => {
     if (asking.current) return
@@ -75,8 +78,8 @@ export default function ApprovalsPage() {
     ask(
       {
         intent: 'check',
-        title: `${cleanLabel(clean)}?`,
-        body: `${clean.map((r) => `${r.who} (${r.label})`).join(', ')}. Each one is routine, with nothing that needs a look. None of these can be undone here.`,
+        title: `${cleanLabel(clean, ui)}?`,
+        body: `${clean.map((r) => `${r.who} (${rowLabel(r, ui)})`).join(', ')}. Each one is routine, with nothing that needs a look. None of these can be undone here.`,
         confirm: `Approve ${clean.length}`,
         cancel: 'Cancel',
         onConfirm,
@@ -91,11 +94,11 @@ export default function ApprovalsPage() {
     <>
       <PageHead
         title="Approvals"
-        sub={waitingText(waiting.length)}
+        sub={reference ? 'Review and respond to staff requests.' : waitingText(waiting.length)}
         actions={
           clean.length >= 2 ? (
             <Btn variant="outline" busy={pending} onClick={approveClean}>
-              {cleanLabel(clean)}
+              {reference ? `Review ${clean.length} eligible requests` : cleanLabel(clean, ui)}
             </Btn>
           ) : undefined
         }
@@ -104,7 +107,7 @@ export default function ApprovalsPage() {
         <div className="mb-4">
           <Seg
             label="Kind"
-            options={[['all', 'All', waiting.length] as const, ...kinds.map(([k, n]) => [k, KIND_LABEL[k], n] as const)]}
+            options={[['all', 'All', waiting.length] as const, ...kinds.map(([k, n]) => [k, kindLabel(k, ui), n] as const)]}
             value={shownKind ?? 'all'}
             onChange={(k: ApprovalKind | 'all') => go({ to: '/approvals', search: k === 'all' ? {} : { kind: k }, replace: true })}
           />
@@ -140,12 +143,13 @@ export default function ApprovalsPage() {
       {mine.length ? (
         <>
           <SectionHead>Your own requests</SectionHead>
-          <div className="grid gap-3">
+          <div className={reference ? 'tf-reqs' : 'grid gap-3'}>
             {mine.map((row) => (
               <ApprovalCard
                 key={row.id}
+                line={reference}
                 who={row.who}
-                kind={row.label}
+                kind={rowLabel(row, ui)}
                 fact={row.fact}
                 facts={row.facts}
                 own={row.decider ? `With ${row.decider}` : 'With someone else to decide'}

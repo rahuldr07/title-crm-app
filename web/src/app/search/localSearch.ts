@@ -5,7 +5,8 @@ import type { Recent } from '@/domain/search/recents'
 import { FILLER, startsWord, strengthOf, words } from '@/shared/lib/words'
 import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
 import { HOSTS, partsFor, type HostPath } from '@/app/parts'
-import { SECTIONS, sectionsFor } from '@/app/settings'
+import { SECTIONS, sectionLabel, sectionsFor } from '@/app/settings'
+import { currentAppearance } from '@/shared/lib/appearance'
 import { SECTION_WORDS } from '@/app/settingsFind'
 
 const CAP = 5
@@ -92,10 +93,11 @@ const accountActions = (a: PaletteAccount): PaletteItem[] => [
 ]
 
 const sectionPages = (who: MenuWho): PaletteItem[] => {
-  const shown = sectionsFor(who)
+  const ui = currentAppearance().ui
+  const shown = sectionsFor(who, ui)
   return [
     ...shown.filter((x) => x.group !== 'You').map((x) => ({ key: `${SECTION}${x.id}`, label: x.label, hint: `Settings › ${x.group}` })),
-    ...SECTIONS.filter((x) => APPLIES.includes(x.id) && !shown.includes(x)).map((x) => ({ key: `${SECTION}${x.id}`, label: x.label, hint: 'Set by your admin', locked: true })),
+    ...SECTIONS.filter((x) => APPLIES.includes(x.id) && !shown.some((s) => s.id === x.id)).map((x) => ({ key: `${SECTION}${x.id}`, label: sectionLabel(x, ui), hint: 'Set by your admin', locked: true })),
   ]
 }
 

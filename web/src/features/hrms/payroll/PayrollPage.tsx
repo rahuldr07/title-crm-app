@@ -7,6 +7,7 @@ import { Empty, Refusal as RefusalPanel } from '@/shared/ui/Banner'
 import { Select } from '@/shared/ui/Controls'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
+import { useVariant } from '@/shared/lib/appearance'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -26,7 +27,7 @@ import { Leaver } from './Leaver'
 import { CostTab, useSaveCsv } from '@/features/hrms/payroll/tabs/CostTab'
 import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
 import { RunTab } from '@/features/hrms/payroll/tabs/RunTab'
-import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from './payrollView'
+import { MAIN_TAB_NAME, PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from './payrollView'
 import { CLOSED_TO_EDITS, nowStep, payDayLine, primaryLabel, seedChecks, stageOfSeed, type Check, type FixKind } from './runChecklist'
 import { now } from '@/shared/lib/clock'
 import { StepPrimary, type CheckRow } from './PayrollSteps'
@@ -39,6 +40,7 @@ import { focusField } from './fixField'
 const FIELD: Partial<Record<FixKind, string>> = { bank: 'Bank account', doj: 'Date of joining', ctc: 'Cost to company' }
 
 function Payroll() {
+  const reference = useVariant() === 'reference'
   const go = useGo()
   const { me } = useSession()
   const { toast } = useUi()
@@ -77,7 +79,7 @@ function Payroll() {
       focusField(field)
     }
     if (kind === 'payslip' && id) return () => openPayslip(id)
-    if (kind === 'leaving') return () => setTab('People leaving')
+    if (kind === 'leaving') return () => setTab('Leaving employees')
     if (kind === 'register') return () => setTab('Register')
     return () => go({ to: '/approvals', search: { kind: 'claim' } })
   }
@@ -97,10 +99,13 @@ function Payroll() {
     ask({
       intent: 'check',
       title: `Lock attendance for ${month}?`,
-      body: `Attendance is frozen at today’s figures, so the payroll is worked out on numbers that stop moving.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''}`,
+      body: reference
+        ? `Days present, paid leave and unpaid days for ${month} are frozen at today’s figures, so salaries are worked out on numbers that stop moving. Leave or attendance approved after this is not counted in ${month}.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''} The message that follows offers Undo.`
+        : `Attendance is frozen at today’s figures, so the payroll is worked out on numbers that stop moving.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''}`,
       facts: [
-        ['People', String(totals.list.length)],
-        ['Gross', inr(totals.gross)],
+        [reference ? 'Employees on payroll' : 'People', String(totals.list.length)],
+        ['Unpaid days', String(totals.lop.reduce((a, x) => a + x.unpaid, 0))],
+        [reference ? 'Gross earnings' : 'Gross', inr(totals.gross)],
         ...net,
       ],
       confirm: 'Lock attendance',
@@ -171,7 +176,11 @@ function Payroll() {
     { label: 'Start over', danger: true, refused: runClosed(run.state) ? CLOSED_TO_EDITS : stage === 'open' ? `Attendance for ${month} is not locked yet, so there is nothing to start over.` : null, onSelect: startOver },
   ]
 
-  const tabs = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'People leaving' ? leavers.length || null : null])
+  const tabs = PAYROLL_TABS.map((t): [Tab, number | null, string?] => {
+    const count = t === 'Leaving employees' ? leavers.length || null : null
+    const shown = reference ? undefined : MAIN_TAB_NAME[t]
+    return shown ? [t, count, shown] : [t, count]
+  })
 
   return (
     <>
@@ -200,8 +209,8 @@ function Payroll() {
           />
         ) : null}
         {tab === 'Register' ? <RegisterTab month={month} totals={totals} openPayslip={openPayslip} /> : null}
-        {tab === 'Cost and filings' ? <CostTab month={month} totals={totals} /> : null}
-        {tab === 'People leaving'
+        {tab === 'Payroll costs and filings' ? <CostTab month={month} totals={totals} /> : null}
+        {tab === 'Leaving employees'
           ? leavers.length
             ? leavers.map((p) => <Leaver key={p.id} p={p} onOpen={() => go({ to: '/people/$personId', params: { personId: p.id } })} />)
             : <Empty good title="Nobody is leaving">When someone’s leaving is recorded on their page, their final settlement shows here until it is paid.</Empty>

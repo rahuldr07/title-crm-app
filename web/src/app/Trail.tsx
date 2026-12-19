@@ -11,9 +11,11 @@ import { Anchor } from '@/shared/ui/Anchor'
 import { trailOf } from './crumbs'
 import { hostAt, partsFor } from './parts'
 import { sectionsFor } from './settings'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function Trail() {
   const { me } = useSession()
+  const ui = useVariant()
   const navigate = useGo()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const shown = menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to))
@@ -29,7 +31,7 @@ export function Trail() {
     staffParent: shown.includes('/people'),
     teamParent: shown.includes('/team'),
     loan: (id) => owners[id],
-    section: (id) => sectionsFor(whoOf(me)).find((x) => x.id === id)?.label,
+    section: (id) => sectionsFor(whoOf(me), ui).find((x) => x.id === id)?.label,
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
   if (crumbs.length < 2) return null

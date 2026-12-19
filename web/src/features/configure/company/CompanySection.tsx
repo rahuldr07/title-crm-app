@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
+import { useVariant } from '@/shared/lib/appearance'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Btn } from '@/shared/ui/Button'
@@ -28,7 +29,11 @@ import { companyStore } from '@/domain/company/companyStore'
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
+const PlanBox = ({ reference, children }: { reference: boolean; children: ReactNode }) =>
+  reference ? <div className="grid justify-items-start gap-2 rounded-card border border-border bg-surface2 p-3">{children}</div> : <>{children}</>
+
 function Company() {
+  const reference = useVariant() === 'reference'
   const { me, identity, tenant } = useSession()
   const plan = tenant.plan
   const [fault, refuse] = useRefusal()
@@ -79,11 +84,11 @@ function Company() {
   return (
     <>
       {left ? (
-        <Banner tone="info" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
+        <Banner tone="info" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} ${reference ? 'attention' : 'a look'}`} action={
           <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'setup' } })}>
-            Open the setup checklist
+            {reference ? 'Open setup checklist' : 'Open the setup checklist'}
           </Btn>
-        } />
+        } {...(reference ? { children: 'Review your workspace setup.' } : {})} />
       ) : null}
       <SettingsSection title="Company">
         <Card padded>
@@ -125,7 +130,7 @@ function Company() {
               label="Date format"
               hint={
                 <>
-                  Today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
+                  {reference ? 'Example: ' : 'Today reads '}<b className="font-mono tabular-nums">{fmtDate(now())}</b>{reference ? null : '.'}
                 </>
               }
             >
@@ -141,6 +146,7 @@ function Company() {
               />
             </Field>
             <Field label="Plan" as="text">
+              <PlanBox reference={reference}>
               <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
               {over > 0 ? (
                 <div className="grid justify-items-start gap-2">
@@ -152,6 +158,7 @@ function Company() {
                   </Btn>
                 </div>
               ) : null}
+              </PlanBox>
             </Field>
           </Fields>
         </Card>
@@ -191,7 +198,7 @@ function Company() {
               detail="Every user loses access at once, and there is nothing to come back to."
               right={
                 <Btn variant="destructive" size="sm" onClick={confirmClose}>
-                  Close
+                  {reference ? 'Close workspace' : 'Close'}
                 </Btn>
               }
             />

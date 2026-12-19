@@ -1,11 +1,13 @@
 import { useSearch } from '@tanstack/react-router'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import type { Leave } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { cancelRequest } from '@/domain/attendance/timeclock'
 import { cancelOvertime } from '@/domain/payroll/overtime'
-import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { managerOf } from '@/domain/leave/leave'
+import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
+import { useVariant } from '@/shared/lib/appearance'
 import { cancelLeave, useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLoans } from '@/domain/loans/loanStore'
 import { useGo } from '@/shared/hooks/useGo'
@@ -22,8 +24,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { Checkin } from '@/shared/ui/clock/Checkin'
 import { useAskFor } from './AskFor'
 import { SeedMonthLine } from './MonthLine'
-import { MyWeek } from './MyWeek'
 import { MyRequests } from './MyRequests'
+import { MyWeek } from './MyWeek'
 import { ServerMyTime } from './ServerMyTime'
 import { TimeSide } from './TimeSide'
 import { leaveRequestId, seedRequests, type MyRequest } from './requestRows'
@@ -34,6 +36,7 @@ export default function MyTimePage() {
 }
 
 function SeedMyTime() {
+  const reference = useVariant() === 'reference'
   const { me } = useSession()
   const { toast } = useUi()
   const confirm = useConfirm()
@@ -45,8 +48,8 @@ function SeedMyTime() {
   const types = useLeaveTypes()
   const { loans } = useLoans()
   const { apply } = useSearch({ from: '/me/time' })
-  const shift = shiftOf(me)
   const manager = managerOf(me)
+  const shift = shiftOf(me)
 
   useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
@@ -81,18 +84,19 @@ function SeedMyTime() {
     <>
       <PageHead
         title="My time"
-        sub={`${shift.n}, ${shiftHours(shift)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
-        actions={<Btn onClick={() => ask()}>Ask for…</Btn>}
+        sub={reference ? 'Check in, request leave and track your attendance.' : `${shift.n}, ${shiftHours(shift)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
+        actions={<Btn onClick={() => ask()}>{reference ? '＋ New request' : 'Ask for…'}</Btn>}
       />
       <Fault text={fault} />
-      <Checkin />
+      <Checkin figures />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
-          <MyRequests rows={rows} />
+          <MyRequests rows={rows} reviewer={reference ? manager?.n : undefined} onAsk={(k) => ask(k)} />
           <SeedMonthLine me={me} />
-          <MyWeek me={me} today={midnight(toIst(now()))} />
+          {reference ? null : <MyWeek me={me} today={midnight(toIst(now()))} />}
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+          <BestPerformer />
           <TimeSide me={me} />
         </div>
       </div>

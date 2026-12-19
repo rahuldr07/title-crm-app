@@ -23,6 +23,7 @@ import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { fmtDT } from '@/shared/lib/format'
+import { useVariant } from '@/shared/lib/appearance'
 import { EXCLUSION, outsideCoverage } from '@/features/production/assignment/exceptions'
 import { inUrgency, unplacedOrders, type Unplaced } from '@/domain/orders/unplaced'
 import { useRules } from '@/domain/assignment/RulesProvider'
@@ -35,6 +36,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
   const { can, me } = useSession()
   const everyone = useStaff()
   const stageName = useStageName()
+  const reference = useVariant() === 'reference'
   const companyNeeds = routeNeeds('company')
   const mayOpenCompany = !companyNeeds || can(companyNeeds)
   const { toast, openModal, closeModal } = useUi()
@@ -183,7 +185,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
       {ready.length ? (
         <Card bottom="var(--space-3)">
           <CardHead
-            title="Can start now"
+            title={reference ? 'Orders to assign' : 'Can start now'}
             actions={<Chip kind={urgent ? 'd' : 'r'}>{urgent ? `${urgent} cannot wait · ${ready.length} in all` : `${ready.length} order${ready.length === 1 ? '' : 's'}`}</Chip>}
           />
           <CardBody style={{ paddingBottom: 0 }}>
@@ -192,34 +194,59 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
           <DataTable
             frame={false}
             noun="orders"
-            min={900}
+            min={reference ? 760 : 900}
             mobile="cards"
-           
-            cols={[
-              { l: 'Order', w: 150, f: 0, card: 'primary' },
-              { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
-              { l: 'Checkpoint (ET)', w: 180, f: 0, card: 'secondary' },
-              { l: 'Give it to', sort: false, card: 'secondary' },
-            ]}
+            cols={
+              reference
+                ? [
+                    { l: 'Order', w: 130, f: 0, card: 'primary' },
+                    { l: 'Property', w: 170, f: 0, card: 'secondary' },
+                    { l: 'Stage', w: 120, f: 0, card: 'secondary' },
+                    { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
+                    { l: 'Action', sort: false, card: 'secondary' },
+                  ]
+                : [
+                    { l: 'Order', w: 150, f: 0, card: 'primary' },
+                    { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
+                    { l: 'Checkpoint (ET)', w: 180, f: 0, card: 'secondary' },
+                    { l: 'Give it to', sort: false, card: 'secondary' },
+                  ]
+            }
             rows={ready.map((u) => {
               const e = u.first
               const [why] = EXCLUSION[e.why]
+              const order = orderCell(u)
+              const checkpoint = u.by ? `${fmtDT(u.by)}, ${u.behind ? 'already behind it' : u.urgent ? 'within 4 hours' : `${stageName(e.stage)} done by then`}` : ''
               return {
                 id: u.id,
                 c: [
-                  orderCell(u),
-                  dueCell(u),
-                  u.by
-                    ? { sort: +u.by, raw: <span className="tabular-nums whitespace-nowrap">{fmtDT(u.by)}</span>, s: u.behind ? 'already behind it' : u.urgent ? 'within 4 hours' : `${stageName(e.stage)} done by then`, bad: u.behind }
-                    : { v: 'None' },
+                  ...(reference
+                    ? [
+                        order,
+                        { v: u.order?.prop || 'No address on file', s: u.first.o.co ? `${u.first.o.co}, ${u.first.o.st}` : u.first.o.st },
+                        { v: stageName(e.stage), sort: stageName(e.stage), ...(checkpoint ? { s: `Checkpoint ${checkpoint}`, bad: u.behind } : {}) },
+                        dueCell(u),
+                      ]
+                    : [
+                        { ...order, s: u.order?.prop ? `${u.order.prop} · ${order.s}` : order.s },
+                        dueCell(u),
+                        u.by
+                          ? { sort: +u.by, raw: <span className="tabular-nums whitespace-nowrap">{fmtDT(u.by)}</span>, s: u.behind ? 'already behind it' : u.urgent ? 'within 4 hours' : `${stageName(e.stage)} done by then`, bad: u.behind }
+                          : { v: 'None' },
+                      ]),
                   {
                     raw: (
                       <div className="grid min-w-0 max-w-104 gap-2">
                         <div className="text-13">
-                          <b className="font-semibold">{stageName(e.stage)}</b> · {why}
+                          {reference ? null : (
+                            <>
+                              <b className="font-semibold">{stageName(e.stage)}</b> ·{' '}
+                            </>
+                          )}
+                          {why}
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <div className="w-72 min-w-0 max-w-full">
+                          <div className={reference ? 'w-60 min-w-0 max-w-full' : 'w-72 min-w-0 max-w-full'}>
                             <PersonPicker
                               label={`Give ${u.id} ${stageName(e.stage)} to`}
                               stage={e.stage}

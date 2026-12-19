@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Fault } from '@/shared/ui/Fault'
@@ -7,6 +8,7 @@ import { SkeletonLines } from '@/shared/ui/Skeleton'
 import { WorkDesk } from '@/shared/ui/WorkDesk'
 import { Checkin } from '@/shared/ui/clock/Checkin'
 import { wallNow } from '@/shared/lib/clock'
+import { useVariant } from '@/shared/lib/appearance'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { findServerOrder, useOrderBook } from '@/domain/orders/orderBook'
 import { viewQuery } from '@/domain/orders/ordersQuery'
@@ -25,6 +27,7 @@ import { dueSoonRows, nextRow, nowAndNext } from './myWork'
 
 export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const work = useServerMyWork()
+  const reference = useVariant() === 'reference'
   const book = useOrderBook()
   const attendance = useAttendanceBook()
   const q = summarise(work.data?.items ?? [], wallNow())
@@ -44,6 +47,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const checking = !!checkedBy(cur?.stage ?? null)
   const reading = work.isLoading || feed.loading || fetched.loading
   const soon = dueSoonRows(rest[0]?.o)
+  const target = work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} before={!!attendance.today && !attendance.today.punches.length} /> : null
 
   return (
     <>
@@ -56,6 +60,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
           </Banner>
         ) : null}
         <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
+        {reference ? target : null}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
@@ -75,7 +80,8 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} before={!!attendance.today && !attendance.today.punches.length} /> : null}
+            {reference ? null : target}
+            <BestPerformer />
             {soon.length ? <ForYou rows={soon} /> : null}
           </div>
         </div>

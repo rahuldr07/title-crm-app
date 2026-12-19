@@ -21,9 +21,10 @@ import { invoiceRefusal, useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { useInvoiceData, useInvoiceWrites, useInvoiceWritesPending } from '@/domain/invoices/useInvoicesServer'
 import { invoiceName, toCents } from '@/domain/invoices/invoices.map'
 import type { WireInvoice } from '@/domain/invoices/invoices.api'
+import { useVariant } from '@/shared/lib/appearance'
 import { BillingMonth, type BillRow } from './BillingSteps'
 import { Held } from '@/shared/ui/Held'
-import { billingSteps, billingView, plural, ageRows, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingMonth'
+import { billingSteps, billingView, plural, ageRows, serverMonth, serverMonthLabel, serverMonths, viewsFor, type BillingView, type ServerReady } from './billingMonth'
 import type { BillingSearch } from './billingSearch'
 import { useAgeing, useBillingMonth } from './useInvoiceList'
 import { useClients } from '@/domain/company/clients'
@@ -33,6 +34,7 @@ import { day, ServerInvoiceList, ServerOwed, ServerUnbilled } from './ServerInvo
 const READS = { unbilled: 'The unbilled orders', matrix: 'The client by month grid' } as const
 
 export function ServerBilling() {
+  const reference = useVariant() === 'reference'
   const { data } = useInvoiceData()
   const book = useInvoiceBook()
   const writes = useInvoiceWrites()
@@ -169,7 +171,7 @@ export function ServerBilling() {
   }
 
   const unread = book.unread
-  const views = VIEWS
+  const views = viewsFor(reference)
   const labels = views.map(([, l]) => l)
   const tab = views.find(([v]) => v === view)?.[1] ?? 'This month'
 
@@ -216,10 +218,11 @@ export function ServerBilling() {
           <ServerInvoiceList matrix={unread.includes('matrix') ? null : (data?.matrix ?? null)} grid={grid} setGrid={setGrid} onOpen={open} search={search} setSearch={setSearch} />
         ) : view === 'unbilled' ? (
           <ServerUnbilled unbilled={unread.includes('unbilled') ? null : unbilled} manage={manage} busy={pending} onDraft={draftOne} />
-        ) : view === 'owed' && tab === 'Who owes what' ? (
-          ageing.failed ? <Banner tone="danger">Who owes what could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
+        ) : view === 'owed' ? (
+          ageing.failed ? <Banner tone="danger">{reference ? 'Outstanding payments' : 'Who owes what'} could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
         ) : (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={toCents(d.figures.late) > 0n ? `${usd(d.figures.late)} late across ${plural(d.facts.overdue, 'invoice')}` : null}
@@ -231,7 +234,7 @@ export function ServerBilling() {
               { title: 'To bill', value: usd(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${label}`, value: usd(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: usd(d.figures.paid), detail: 'payments recorded on these invoices' },
-              { title: 'Late from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
+              { title: reference ? 'Earlier overdue invoices' : 'Late from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
             ]}
           />
         )}

@@ -13,6 +13,7 @@ import { addressOf } from '@/domain/orders/orders'
 import type { StageWork } from '@/domain/quality/quality'
 import { labelOf } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function PersonWorkTab({
   person,
@@ -38,6 +39,7 @@ export function PersonWorkTab({
   onOpenOrder: (orderId: string) => void
 }) {
   const stageName = useStageName()
+  const reference = useVariant() === 'reference'
   if (withheld)
     return (
       <Card padded top={16}>
@@ -75,7 +77,7 @@ export function PersonWorkTab({
 
       <Kpis style={{ marginTop: 16 }}>
         <Kpi title="Finished today" value={`${work.done} of ${work.cap}`} detail={`${work.given} given today`} hint="Their day, stage by stage" onClick={onStages} />
-        <Kpi title="Still to do" value={stillToDo(work)} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
+        <Kpi title="Still to do" value={stillToDo(work)} detail={work.carried ? `${work.carried} ${reference ? 'pending from previous days' : 'carried in from earlier days'}` : reference ? 'none from before' : 'nothing carried in'} />
         {covered ? null : (
           <>
             <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />

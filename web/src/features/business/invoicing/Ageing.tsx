@@ -18,7 +18,6 @@ export function Ageing({ all, clients, onClient }: { all: Invoice[]; clients: Cl
         features={{ menu: false }}
         min={860}
         mobile="cards"
-       
         cols={[{ l: 'Client', f: 1.2, card: 'primary' }, ...AGE_BUCKETS.map((b) => ({ l: b, num: true as const, card: 'secondary' as const })), { l: 'Still owed', num: true, card: 'secondary' }, { l: '', w: 120, f: 0, sort: false, card: 'hide' }]}
         rows={rows.map((r) => ({
           id: r.cl,

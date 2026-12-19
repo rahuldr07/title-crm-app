@@ -7,6 +7,7 @@ import { Button } from './primitives/button'
 import { Tip } from './Tip'
 import { Why } from './Why'
 import { useModalHold } from './UiProvider'
+import { useVariant } from '@/shared/lib/appearance'
 
 function useGate(disabled: boolean | undefined, why: string | undefined) {
   const id = useId()
@@ -19,6 +20,12 @@ function useGate(disabled: boolean | undefined, why: string | undefined) {
 const WAIT = { 'aria-disabled': true, onClick: (e: { preventDefault: () => void }) => e.preventDefault() } as const
 
 type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'danger' | 'hero' | 'inverse'
+
+const QUIET = /^(cancel|close|back|not now|keep|no\b|discard|clear|undo)/i
+
+const textOf = (n: ReactNode): string => (typeof n == 'string' ? n : Array.isArray(n) ? n.map(textOf).join('') : '')
+
+const loud = (variant: BtnVariant, children: ReactNode): BtnVariant => (variant === 'outline' && !QUIET.test(textOf(children)) ? 'primary' : variant)
 
 export function Btn({
   variant = 'primary',
@@ -36,9 +43,10 @@ export function Btn({
   }) {
   const gate = useGate(disabled, why)
   const waiting = useModalHold(rest.busy)
+  const shown = useVariant() === 'reference' ? loud(variant, rest.children) : variant
   return (
     <>
-      <Button type={submit ? 'submit' : 'button'} variant={variant} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
+      <Button type={submit ? 'submit' : 'button'} variant={shown} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
       {gate.note}
     </>
   )

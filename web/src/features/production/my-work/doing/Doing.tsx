@@ -28,9 +28,11 @@ import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
 import { ColumnChart } from '@/shared/ui/BarCharts'
 import { TZ2 } from '@/shared/lib/format'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function Doing() {
   const everyone = useStaff()
+  const reference = useVariant() === 'reference'
   const { me, can } = useSession()
   const { scale } = useWorkflow()
   const { openModal } = useUi()
@@ -51,7 +53,7 @@ export function Doing() {
     return (
       <Card padded className="max-w-155">
         <Banner tone="warning" title="Ratings are not shown to the person rated on this account" margin={0}>
-          That is a company setting, not something about you. An admin turns it on under <b>Settings → QC scoring</b>, the rule
+          That is a company setting, not something about you. An admin turns it on under <b>Settings → {reference ? 'Quality check scoring' : 'QC scoring'}</b>, the rule
           “Scores are visible to the person rated”.
         </Banner>
         <Note top={12}>

@@ -1,4 +1,3 @@
-import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useWaiting } from '@/domain/assignment/useAssignmentServer'
@@ -11,8 +10,7 @@ import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { cn } from '@/shared/lib/cn'
-import { DOCK_ROOM, docsKept, type Target } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, keepDocs, type Target } from '@/shared/lib/docView'
 import { Refusal } from '@/shared/lib/refusal'
 import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
 import { Anchor } from '@/shared/ui/Anchor'
@@ -28,16 +26,16 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import { DISMISS_AS, canApply, dismissReason, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
-import { InboxHead } from './InboxHead'
+import { Address, InboxHead } from './InboxHead'
 import { InboxToday } from './InboxToday'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
-import { LIST_ID, useListFold } from './useListFold'
+import { LIST_ID } from './useListFold'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-90 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
     {k}
   </kbd>
 )
@@ -57,10 +55,11 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, capped, server, writes, names, today, paused } = useInbox(view)
+  const { drafts, counts, loading, failed, capped, server, writes, names, today, paused } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const toGive = useWaiting().data?.total ?? 0
   const [cur, setCur] = useState<string | null>(null)
+  const [shut, setShut] = useState(false)
   const [arrived, setArrived] = useState(0)
   const [fixingId, setFixingId] = useState<string | null>(null)
   const fresh = useRef(false)
@@ -69,10 +68,12 @@ function Inbox() {
   const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
   const [fault, refuse] = useRefusal()
   const details = useRef<HTMLDivElement>(null)
-  const { frame, shown: listed, rail, fold } = useListFold(me.id)
+  const [listed, setListed] = useState(() => docsKept(me.id).list ?? true)
+  const turned = useRef(false)
   const bar = useRef<HTMLDivElement>(null)
-  const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
-  const draft: WireDraft | null = drafts[at] ?? null
+  const found = drafts.findIndex((d) => d.id === cur)
+  const at = Math.max(0, found)
+  const draft: WireDraft | null = found >= 0 ? (drafts[found] ?? null) : null
   const set = useDraftDocuments(draft)
   const history = useDraftHistory(draft)
   const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
@@ -92,6 +93,7 @@ function Inbox() {
   const go = (id: string | undefined) => {
     if (!id) return
     refuse(null)
+    setShut(false)
     setCur(id)
     setTarget(null)
     setLit(null)
@@ -190,7 +192,7 @@ function Inbox() {
   }
 
   const enter = () => {
-    if (!live) return
+    if (!live || shut) return
     if (cancelling) return navigate({ to: '/orders/$orderId', params: { orderId: like } })
     if (quiet) return closed.disabled || pending ? undefined : dismiss(dismissAs)
     if (problems.length) return setArrived((n) => n + 1)
@@ -221,6 +223,15 @@ function Inbox() {
     return () => window.removeEventListener('keydown', onKey)
   }, [me.id, authState])
 
+  useEffect(() => {
+    if (!turned.current) return
+    turned.current = false
+    const to = listed ? document.getElementById(LIST_ID)?.querySelector<HTMLElement>('[aria-current]') : document.querySelector<HTMLElement>('[data-unfold]')
+    to?.focus()
+  }, [listed])
+
+  const fold = (show: boolean) => { keepDocs(me.id, { list: show }); turned.current = true; setListed(show) }
+
   const point = (t: Target | null, show?: boolean) => {
     setTarget(t)
     if (show) setOpen(true)
@@ -241,56 +252,46 @@ function Inbox() {
       ) : null}
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
-          {draft && !loading && !listed ? (
-            <Btn size="sm" variant="outline" aria-expanded="false" aria-controls={LIST_ID} data-unfold="" onClick={() => fold(true)}>
-              Show list · {head}
-            </Btn>
-          ) : null}
-        </div>
-        <InboxToday today={today} paused={paused} />
-      </div>
-      <div ref={frame} className="@container">
-        <div className={cn('grid gap-(--stack)', draft && !loading && listed && '@min-[52rem]:grid-cols-[16rem_minmax(0,1fr)]')}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex flex-wrap items-center gap-2">
+          <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null); setShut(false) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
           {draft && !loading ? (
-            <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} id={LIST_ID} hidden={!listed} onHide={rail ? () => fold(false) : null} />
-          ) : null}
-          <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={DOCK_ROOM.reviewRem}>
-            {loading ? (
-              <Note>Loading the drafts from the server.</Note>
-            ) : !draft ? (
-              <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
+            listed ? (
+              <Btn size="sm" variant="ghost" aria-expanded="true" aria-controls={LIST_ID} data-fold="" onClick={() => fold(false)}>Hide list</Btn>
             ) : (
-              <div ref={details} className="@container min-w-0">
+              <Btn size="sm" variant="outline" aria-expanded="false" aria-controls={LIST_ID} data-unfold="" onClick={() => fold(true)}>Show list · {head}</Btn>
+            )
+          ) : null}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13 text-ink2">
+          <InboxToday today={today} paused={paused} />
+          <span>
+            <span className="sr-only">{head} · </span>Rush first, then oldest
+          </span>
+        </span>
+      </div>
+      {!loading && drafts.length ? <InboxQueue drafts={drafts} current={draft?.id ?? null} shown={!shut} onPick={(id) => (id === draft?.id ? setShut(!shut) : go(id))} names={names} server={server} id={LIST_ID} hidden={!listed} /> : null}
+      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={DOCK_ROOM.reviewRem}>
+        {loading ? (
+          <Note>Loading the drafts from the server.</Note>
+        ) : shut ? null : !draft && drafts.length ? (
+          <Note>Pick an email above to see its details.</Note>
+        ) : !draft ? (
+          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address below becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
+        ) : (
+          <div className="@container">
+            <div className="grid gap-(--stack)">
+              <div ref={details} className="@container min-w-0 rounded-card border border-border p-(--card-pad)">
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet
-                  key={draft.id}
-                  draft={draft}
-                  history={history}
-                  rows={rows}
-                  set={set}
-                  names={names}
-                  server={server}
-                  lit={lit}
-                  busy={pending}
-                  onPoint={point}
-                  onFix={fix}
-                  calm={quiet && fixingId !== draft.id}
-                  form={
-                    <Btn size="sm" variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                      <span className="max-[820px]:sr-only">Order form</span>
-                      <span className="min-[821px]:hidden">
-                        <Icon name="file" />
-                      </span>
-                      <Key k="O" />
-                    </Btn>
-                  }
-                />
-                <div ref={bar} className="@container sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) mt-3 border-t border-border bg-card py-3 min-[821px]:bottom-0">
+                <DraftSheet key={draft.id} draft={draft} history={history} rows={rows} set={set} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} calm={quiet && fixingId !== draft.id} docs={
+                  <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                    {open && set ? 'Hide client documents' : 'View client documents'}
+                    <Key k="O" />
+                  </Btn>
+                } />
+                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
                     {cancelling ? (
@@ -368,6 +369,7 @@ function Inbox() {
                         Try again
                       </Btn>
                     ) : null}
+                    <span className="flex-1" />
                     <span className="contents max-[820px]:hidden">
                       {drafts.length > 1 ? (
                         <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
@@ -395,14 +397,16 @@ function Inbox() {
                         />
                       </span>
                     ) : null}
-                    <span className="ml-auto text-13 text-ink2">{place}</span>
                   </div>
                 </div>
               </div>
-            )}
-          </DocDock>
-        </div>
-      </div>
+            </div>
+          </div>
+        )}
+      </DocDock>
+      <p className="mt-4 text-13 text-ink2">
+        <Address />
+      </p>
     </>
   )
 }

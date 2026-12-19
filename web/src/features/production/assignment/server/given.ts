@@ -15,7 +15,7 @@ export const SHOWS: [Show, string][] = [
   ['given', 'Given out today'],
 ]
 
-export const showLabel = (k: Show, label: string, day: string): string => (k === 'given' && day !== istDay(wallNow()) ? 'Given out that day' : label)
+export const showLabel = (k: Show, label: string, day: string, today: string = istDay(wallNow())): string => (k === 'given' && day !== today ? 'Given out that day' : label)
 
 type Row = WireGiven['rows'][number]
 
@@ -51,6 +51,8 @@ export function givenTree(data: WireGiven, q: string, show: Show) {
   const rows = data.rows.filter((r) => found(r) && pass[show](r))
   const stages: TreeStage[] = rows.map((r) => ({
     key: `${r.order_id}-${r.stage}`,
+    orderId: r.order_id,
+    stage: r.stage,
     number: r.number,
     client: r.client_name,
     product: r.product_name,

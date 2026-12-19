@@ -34,46 +34,79 @@ export function needsOf(input: {
   look: number
   mayPlace: boolean
   mayDecide: boolean
+  reference?: boolean
 }): Need[] {
   const { late, nobody, approvals, look } = input
+  if (input.reference === false) {
+    const main: Need[] = [
+      { key: 'late', n: late, title: `${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
+      {
+        key: 'nobody',
+        n: input.mayPlace ? nobody : 0,
+        title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
+        detail: input.firstCheckpoint ?? '',
+        go: 'Open Nobody on it',
+        to: { to: '/team', search: { tab: 'place' } },
+      },
+      {
+        key: 'give',
+        n: input.give ?? 0,
+        title: input.give === 1 ? 'order waiting to be given out' : 'orders waiting to be given out',
+        detail: '',
+        go: 'Open To give out',
+        to: { to: '/team', search: { tab: 'give' } },
+      },
+      {
+        key: 'waiting',
+        n: input.mayDecide ? approvals : 0,
+        title: `${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
+        detail: '',
+        go: 'Open Approvals',
+        to: { to: '/approvals' },
+      },
+      { key: 'look', n: look, title: `${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
+    ]
+    return main.filter((r) => r.n > 0)
+  }
   const rows: Need[] = [
-    { key: 'late', n: late, title: `${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
+    { key: 'late', n: late, title: late === 1 ? 'Order is past due' : 'Orders are past due', detail: input.oldestLate ?? '', go: 'View orders', to: { to: '/orders', search: { pill: 'late' } } },
     {
       key: 'nobody',
       n: input.mayPlace ? nobody : 0,
-      title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
+      title: nobody === 1 ? 'Order ready to be assigned' : 'Orders ready to be assigned',
       detail: input.firstCheckpoint ?? '',
-      go: 'Open Nobody on it',
+      go: 'Assign now',
       to: { to: '/team', search: { tab: 'place' } },
     },
     {
       key: 'give',
       n: input.give ?? 0,
-      title: input.give === 1 ? 'order waiting to be given out' : 'orders waiting to be given out',
+      title: input.give === 1 ? 'Order waiting to be given out' : 'Orders waiting to be given out',
       detail: '',
-      go: 'Open To give out',
+      go: 'Open ready to assign',
       to: { to: '/team', search: { tab: 'give' } },
     },
     {
       key: 'waiting',
       n: input.mayDecide ? approvals : 0,
-      title: `${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
+      title: approvals === 1 ? 'Request awaiting approval' : 'Requests awaiting approval',
       detail: '',
-      go: 'Open Approvals',
+      go: 'Open approvals',
       to: { to: '/approvals' },
     },
-    { key: 'look', n: look, title: `${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
+    { key: 'look', n: look, title: look === 1 ? 'Staff member needs attention' : 'Staff members need attention', detail: '', go: 'Open team', to: { to: '/team', search: { view: 'look' } } },
   ]
   return rows.filter((r) => r.n > 0)
 }
 
-export function oldestLate(orders: readonly Order[], stageName: (k: string) => string): string | undefined {
+export function oldestLate(orders: readonly Order[], stageName: (k: string) => string, reference = true): string | undefined {
   const [o] = orders.filter((x) => orderState(x) === 'late').sort((a, b) => +a.due - +b.due)
   if (!o) return undefined
   const stage = curStageOf(o)
   const who = o.srv?.holder?.name ?? personById(ownerOf(o))?.n
   const late = dueMeta(o.due).late
-  return `The oldest is ${o.id}${late ? `, ${late} late` : ''}${stage ? `, in ${stageName(stage)} ${who ? `with ${who}` : 'with nobody on it'}` : ''}.`
+  if (!reference) return `The oldest is ${o.id}${late ? `, ${late} late` : ''}${stage ? `, in ${stageName(stage)} ${who ? `with ${who}` : 'with nobody on it'}` : ''}.`
+  return [`Oldest: ${o.id}`, late ? `${late} late` : '', stage ? stageName(stage) : '', stage ? (who ?? 'unassigned') : ''].filter(Boolean).join(' · ')
 }
 
 export function worstUnplaced(rows: readonly Unplaced[], ref: Date, stageName: (k: string) => string): string | undefined {

@@ -87,7 +87,7 @@ export function ServerQuality() {
               {data.unread.join(', ')} did not load, so those tables are left out.
             </Banner>
           ) : null}
-          <Kpis>
+          <Kpis plain>
             <Kpi title="Rated" value={all.count.toLocaleString()} detail={spanLabel(span)} />
             <Kpi title="Average score" value={scoreText(all.score, scale)} detail="out of 5 across every rating" />
             <Kpi title="Defects" value={all.defects} valueTone={all.defects ? 'warn' : 'ok'} tone={all.defects ? 'warn' : undefined} detail={`${rateText(all.defectRate)} of the ratings`} />

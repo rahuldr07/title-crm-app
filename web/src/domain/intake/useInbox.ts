@@ -234,5 +234,6 @@ export function useInbox(view: View) {
     [server, seed, a, b, c, paused],
   )
   const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen, retry: live.retry } : seedWrites
-  return { drafts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names, today, paused }
+  const counts = { created: server ? (c?.length ?? 0) : seed.filter((d) => inView(d, 'created')).length, dismissed: server ? (e?.length ?? 0) : seed.filter((d) => inView(d, 'dismissed')).length }
+  return { drafts, counts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names, today, paused }
 }

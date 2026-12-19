@@ -15,8 +15,10 @@ import { TZ } from '@/shared/lib/format'
 import { ServerReport } from './ServerReport'
 import { daysOf, tabsFor, windowed } from './reportTabs'
 import { useServerExport } from './useServerExport'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function ServerReports() {
+  const reference = useVariant() === 'reference'
   const { can } = useSession()
   const navigate = useGo()
   const search = useSearch({ from: '/reports' })
@@ -49,7 +51,7 @@ export function ServerReports() {
         sub={`${ranged ? REPORT_DAYS.find(([k]) => k === days)?.[1] : 'Orders open now'} · order times in ${TZ}`}
         actions={
           <Btn variant="outline" onClick={() => void exp.run(current.kind, 'csv', window, title)} busy={exp.busy}>
-            {exp.busy ? 'Preparing…' : 'Export'}
+            {exp.busy ? 'Preparing…' : reference ? 'Export CSV' : 'Export'}
           </Btn>
         }
         more={[exportAs('csv'), exportAs('xlsx')]}

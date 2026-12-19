@@ -16,7 +16,7 @@ import { useInboxCount } from './inboxCount'
 
 const mailboxAddress = (tenantName: string) => `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
 
-function Address() {
+export function Address() {
   const { tenant } = useSession()
   const server = useIntakeCaps().view
   const address = useIntakeAddress()
@@ -59,7 +59,7 @@ export function InboxHead() {
         const s = saved.find((v) => `${SAVED}${v.name}` === key)
         if (key !== 'inbox') navigate({ to: '/orders', search: s ? s.search : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined } })
       }}
-      sub={<Address />}
+      sub="Manage, track and update title search orders."
       inbox={count}
       more={[
         ...(server

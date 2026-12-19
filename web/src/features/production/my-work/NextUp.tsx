@@ -9,9 +9,11 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Zone } from '@/shared/ui/Zone'
 import { isReturned, type NextRow } from './myWork'
 import { ReturnedNote } from './ReturnedNote'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; more: number; checking: boolean }) {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const list = useRef<HTMLDivElement>(null)
   const step = (by: 1 | -1) => stepFocus(list.current, 'button', by)
   useShortcuts({ j: () => step(1), k: () => step(-1) })
@@ -21,7 +23,7 @@ export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; mor
         title={checking ? 'To check next' : 'Next up'}
         actions={
           <>
-            <span className="text-13 text-ink2">in due order</span>
+            {reference ? null : <span className="text-13 text-ink2">in due order</span>}
             <Btn variant="ghost" size="sm" onClick={() => navigate({ to: '/orders' })}>
               All my orders
             </Btn>

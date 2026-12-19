@@ -34,22 +34,24 @@ interface Props {
   removable: (noteId: string) => boolean
   onRemove: (noteId: string) => void
   thread?: ReactNode
+  mode?: 'history' | 'notes'
 }
 
-export function OrderActivity({ events, notes, costs, waiting, when, postOff, readOnly, busy, onPost, removable, onRemove, thread }: Props) {
-  const [filter, setFilter] = useState<FeedFilter>('all')
+export function OrderActivity({ events, notes, costs, waiting, when, postOff, readOnly, busy, onPost, removable, onRemove, thread, mode }: Props) {
+  const [picked, setFilter] = useState<FeedFilter>('all')
+  const filter: FeedFilter = mode === 'notes' ? 'notes' : picked
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
   return (
-    <Card id="activity" className="min-w-0" collapsible>
-      <CardHead title="Notes and activity" />
+    <Card id={mode === 'notes' ? 'notes' : 'activity'} className="min-w-0" {...(mode ? {} : { collapsible: true })}>
+      <CardHead title={mode === 'notes' ? 'Notes' : mode === 'history' ? 'History' : 'Notes and activity'} />
       <CardBody>
-        <div className="grid gap-3">
-          {thread}
-          <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
+        <div className="grid gap-3 [&_.tf-feed]:grid [&_.tf-feed]:gap-2 [&_.tf-feed>li]:rounded-ctl [&_.tf-feed>li]:border [&_.tf-feed>li]:border-border [&_.tf-feed>li]:bg-card [&_.tf-feed>li]:px-3.5">
+          {mode === 'notes' ? thread : null}
+          {mode === 'notes' ? null : <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />
-          </div>
-          {readOnly ? null : postOff ? (
+          </div>}
+          {readOnly || mode === 'history' ? null : postOff ? (
             <p className="m-0 text-13">{postOff}</p>
           ) : (
             <Composer label="Add a note" placeholder="Add a note. Everyone on this order sees it." send="Add note" onSend={async (text) => (busy ? 'Another change is being saved.' : onPost(text))} />

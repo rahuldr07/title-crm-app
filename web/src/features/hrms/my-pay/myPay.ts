@@ -34,7 +34,7 @@ export function comingNext({
   unpaidDays: number
 }): ComingRow[] {
   return [
-    ...(overtimeMins > 0 ? [{ id: 'ot', title: 'Overtime approved so far', detail: hm(overtimeMins) }] : []),
+    ...(overtimeMins > 0 ? [{ id: 'ot', title: 'Overtime approved', detail: hm(overtimeMins) }] : []),
     ...claims
       .filter((c) => c.mn === month && c.st !== 'rejected')
       .map((c) => ({ id: `claim:${c.id}`, title: c.st === 'pending' ? 'Claim waiting' : 'Claim approved', detail: c.what, amount: c.amt, sign: '+' as const })),
@@ -114,7 +114,7 @@ export function wireInstalment(loan: WireLoan, schedule: WireSchedule, month: st
 
 export function payFigures(x: { gross: number; taken: number; claims: number; net: number }): { paid: number; parts: [string, number][] } {
   const p = payParts(x)
-  return { paid: p.paid, parts: [['Earned', x.gross], ['Taken off', x.taken], ...(p.claims ? [[PAY_WORDS.claims, p.claims] as [string, number]] : [])] }
+  return { paid: p.paid, parts: [['Gross earnings', x.gross], ['Deductions', x.taken], ...(p.claims ? [[PAY_WORDS.claims, p.claims] as [string, number]] : [])] }
 }
 
 export const shownPay = (f: { paid: number; parts: [string, number][] }, fmt: (n: number) => string): { paid: string; parts: [string, string][] } => ({

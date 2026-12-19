@@ -1,4 +1,6 @@
 import { Btn } from '@/shared/ui/Button'
+import { useVariant } from '@/shared/lib/appearance'
+import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { fmtDate } from '@/shared/lib/format'
 import { inr } from '@/domain/company/money'
@@ -7,20 +9,21 @@ import { total, type LedgerRow } from './petty'
 import { DataTable } from '@/shared/ui/DataTable'
 
 export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: PettyConfig; onAdd: () => void }) {
+  const reference = useVariant() === 'reference'
   return (
     <>
-      <SectionHead>The ledger</SectionHead>
+      <SectionHead>{reference ? 'Cash transactions' : 'The ledger'}</SectionHead>
       <DataTable
         noun="entries"
-        min={920}
+        min={reference ? 760 : 920}
         mobile="cards"
         cols={[
           { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
-          { l: 'What for', card: 'primary' },
-          { l: 'Who', w: 150, f: 0 },
+          { l: reference ? 'Purpose' : 'What for', card: 'primary' },
+          { l: reference ? 'Person' : 'Who', w: reference ? 140 : 150, f: 0 },
           { l: 'Amount', w: 130, f: 0, num: true },
           { l: 'Balance', w: 120, f: 0, num: true, card: 'secondary' },
-          { l: 'Voucher', w: 130, f: 0 },
+          { l: 'Voucher', w: reference ? 140 : 130, f: 0 },
         ]}
         rows={rows.map((e) => {
           const credit = e.kind === 'credit'
@@ -38,7 +41,9 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
               { v: inr(e.after), mono: true, sort: e.after },
               {
                 raw: e.receipt ? (
-                  <span className="text-success-text text-13">✓ {e.ref}</span>
+                  reference ? <Chip kind="v">{e.ref}</Chip> : <span className="text-success-text text-13">✓ {e.ref}</span>
+                ) : reference ? (
+                  <Chip kind="d">Missing receipt</Chip>
                 ) : (
                   <span className="text-danger-text text-13">none</span>
                 ),

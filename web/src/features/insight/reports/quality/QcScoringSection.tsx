@@ -1,4 +1,5 @@
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useVariant } from '@/shared/lib/appearance'
 import { useWorkflow } from '@/domain/company/workflow'
 import { useWorkflowBook } from '@/domain/company/workflowBook'
 import { setQcRule, useQcRules } from '@/domain/quality/qcRules'
@@ -15,6 +16,7 @@ import { QcScoringConfig } from './QcScoringConfig'
 import { QcWords } from './QcWords'
 
 function QcScoring() {
+  const reference = useVariant() === 'reference'
   const { me } = useSession()
   const { toast } = useUi()
   const wf = useWorkflow()
@@ -54,7 +56,7 @@ function QcScoring() {
           if (refuse(setQcRule(me, rule.k, on))) toast({ title: on ? 'Rule turned on' : 'Rule turned off', rec: rule.n })
         }}
       />
-      <DraftBar drafts={[words.handle]} busy={words.saving} onSaved={() => toast({ title: 'QC scoring saved' })} />
+      <DraftBar drafts={[words.handle]} busy={words.saving} onSaved={() => toast({ title: reference ? 'Quality check scoring saved' : 'QC scoring saved' })} />
     </>
   )
 }

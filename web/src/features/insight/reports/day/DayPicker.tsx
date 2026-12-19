@@ -3,6 +3,7 @@ import { fmtDate, iso, parseIso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { Select } from '@/shared/ui/Controls'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { useVariant } from '@/shared/lib/appearance'
 
 const DAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -18,10 +19,10 @@ export function DayPicker({
   onChange: (dk: string) => void
 }) {
   const today = iso(now())
+  const reference = useVariant() === 'reference'
 
-  return (
-    <FilterBar label="Period" facets={<>
-      <Select
+  const select = (
+    <Select
         className={inBar}
         label="Day"
         value={value}
@@ -34,6 +35,6 @@ export function DayPicker({
           ['all', `All ${days.length} days · ${orders(days.reduce((a, d) => a + d.n, 0))}`] as const,
         ]}
       />
-    </>} />
   )
+  return reference ? select : <FilterBar label="Period" facets={<>{select}</>} />
 }

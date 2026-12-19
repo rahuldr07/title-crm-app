@@ -2,6 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Seg } from '@/shared/ui/Seg'
 import { HiringBoard } from './HiringBoard'
@@ -24,7 +25,8 @@ import type { Candidate, Opening } from '@/data/types'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useHiringBook } from '@/domain/recruitment/hiringBook'
 import { ServerHiring } from './server/ServerHiring'
-import { HIRING_TABS, hiringSearch, hiringTab, type HiringTab } from './hiringTabs'
+import { HIRING_TABS, MAIN_TAB_NAME, hiringSearch, hiringTab, type HiringTab } from './hiringTabs'
+import { useVariant } from '@/shared/lib/appearance'
 
 const dupesOf = (list: readonly Candidate[]) => {
   const n = new Map<string, number>()
@@ -36,6 +38,7 @@ const BOARD_STAGES = HIRESTAGES.filter((st) => st !== 'Joined')
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 function Recruitment() {
+  const reference = useVariant() === 'reference'
   const stageName = useStageName()
   const { me } = useSession()
   const { openModal, closeModal, toast } = useUi()
@@ -97,33 +100,38 @@ function Recruitment() {
       ),
     })
 
-  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and out': closed.length }
+  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and exited': closed.length }
   const opened = candidates.find((c) => c.id === peek)
 
   return (
     <>
       <PageHead
         title="Hiring"
-        sub={`${plural(openings.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
+        sub={reference ? `${plural(seats, 'position')} to fill` : `${plural(openings.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
         actions={
           <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">
-            Add a candidate
+            {reference ? '＋ Add a candidate' : 'Add a candidate'}
           </Btn>
         }
         more={[{ label: 'New opening', onSelect: raise }]}
-        tabs={<Tabs id="hiring" tabs={HIRING_TABS.map((t): [HiringTab, number | null] => [t, counts[t] || null])} value={tab} onChange={(t) => show(t)} />}
+        tabs={<Tabs id="hiring" tabs={HIRING_TABS.map((t): [HiringTab, number | null, string?] => { const shown = reference ? undefined : MAIN_TAB_NAME[t]; return shown ? [t, counts[t] || null, shown] : [t, counts[t] || null] })} value={tab} onChange={(t) => show(t)} />}
       />
 
       <TabPanel id="hiring" index={HIRING_TABS.indexOf(tab)}>
         {tab === 'Candidates' ? (
           <>
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <Seg
                 label="Opening"
                 value={active}
                 onChange={(j) => show('Candidates', j)}
                 options={[['all', 'All', live.length] as const, ...openings.map((o) => [o.id, segLabel(o), live.filter((c) => c.job === o.id).length] as const)]}
               />
+              {active !== 'all' ? (
+                <Btn variant="outline" onClick={() => show('Candidates', 'all')}>
+                  Reset filters
+                </Btn>
+              ) : null}
             </div>
             {shown.length ? (
               <HiringBoard
@@ -154,10 +162,10 @@ function Recruitment() {
                 )}
               />
             ) : (
-              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? 'Nobody left on the board for this opening. See Joined and out.' : 'Nobody has applied yet.'}</Empty>
+              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? `Nobody left on the board for this opening. See ${reference ? 'Joined and exited' : 'Joined and out'}.` : 'Nobody has applied yet.'}</Empty>
             )}
           </>
-        ) : tab === 'Joined and out' ? (
+        ) : tab === 'Joined and exited' ? (
           <DataTable
             noun="candidates"
             mobile="cards"
@@ -177,10 +185,22 @@ function Recruitment() {
             }))}
           />
         ) : (
+          <>
+          <Kpis label="Openings in figures">
+            <Kpi title="Openings" value={openings.length} detail="raised and still open" />
+            <Kpi title="Positions to fill" value={seats} detail={`across ${plural(openings.length, 'opening')}`} />
+            <Kpi title="On the board" value={live.length} detail="candidates in progress" />
+            <Kpi title="At offer" tone={reference ? 'ok' : undefined} value={live.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length} detail="offer or verification" />
+          </Kpis>
+          <div className="my-3 flex justify-end">
+            <Btn variant="outline" onClick={() => show('Candidates')}>
+              Review candidates
+            </Btn>
+          </div>
           <DataTable
             noun="openings"
             mobile="cards"
-            min={860}
+            min={reference ? 760 : 860}
             emptyText="No opening is raised yet. Use New opening in the ⋯ menu to start one."
             cols={[{ l: 'Opening', f: 2 }, { l: 'Filled', card: 'secondary' }, { l: 'On the board', num: true }, { l: 'At offer', num: true }, { l: 'Opened', card: 'secondary' }, { l: 'Why', f: 3, card: 'secondary' }]}
             rows={openings.map((o) => {
@@ -201,6 +221,7 @@ function Recruitment() {
               }
             })}
           />
+          </>
         )}
       </TabPanel>
       {opened ? <CandidatePanel c={opened} times={timesOf(opened)} onClose={() => setPeek(null)} /> : null}

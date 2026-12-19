@@ -20,6 +20,7 @@ import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useClients } from '@/domain/company/clients'
 import { Note } from '@/shared/ui/Layout'
+import { useVariant } from '@/shared/lib/appearance'
 
 const val = (n: number) => (n ? <b className="tabular-nums">{n}</b> : <span className="text-foreground">—</span>)
 
@@ -29,6 +30,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
   const books = useClients()
   const stageName = useStageName()
   const phone = useMediaQuery('(max-width: 639px)')
+  const reference = useVariant() === 'reference'
   const orders = useOrders()
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
 
@@ -55,8 +57,9 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           { key: 'all', title: 'Orders received', value: os.length, detail: scope, count: os.length },
           {
             key: 'done',
-            title: 'Done already',
+            title: reference ? 'Completed' : 'Done already',
             value: <span className="text-success-text">{done}</span>,
+            ...(reference ? { tone: 'ok' as const } : {}),
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of these orders`,
             count: done,
           },
@@ -65,14 +68,14 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             title: 'Work in progress',
             value: <span className={wip ? 'text-warning-text' : ''}>{wip}</span>,
             tone: wip ? 'warn' : undefined,
-            detail: 'still moving through the stages',
+            detail: reference ? 'Not yet completed' : 'still moving through the stages',
             count: wip,
           },
           {
             key: 'clients',
             title: 'Clients ordering',
             value: clients.length,
-            detail: `of ${books.length} on the books`,
+            detail: `of ${books.length} ${reference ? 'clients' : 'on the books'}`,
             count: clients.length,
           },
         ]}
@@ -144,7 +147,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </CardBody>
             </Card>
           ) : null}
-          <SectionHead>By client, and the stage each order is in now</SectionHead>
+          {!reference ? <SectionHead>By client, and the stage each order is in now</SectionHead> : phone && clients.length ? <SectionHead>Orders by client and stage</SectionHead> : null}
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and current stage"
@@ -170,7 +173,8 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               }))}
             />
           ) : (
-          <Card>
+          <Card {...(reference ? { collapsible: true, defaultOpen: false, top: 16 } : {})}>
+            {reference ? <CardHead title="Orders by client and stage" /> : null}
             <MatrixTable label="Orders by client and current stage" min={880}>
               <thead>
                 <tr>
@@ -237,7 +241,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             Only the orders received {on}. The board and Overview count every open order, so their stage figures are larger.
           </Note>
 
-          <SectionHead>By client and product</SectionHead>
+          {!reference ? <SectionHead>By client and product</SectionHead> : phone && clients.length ? <SectionHead>Orders by client and product</SectionHead> : null}
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and product"
@@ -257,8 +261,9 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               }))}
             />
           ) : (
-          <Card>
-            <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
+          <Card {...(reference ? { collapsible: true, defaultOpen: false, top: 16 } : {})}>
+            {reference ? <CardHead title="Orders by client and product" /> : null}
+            <MatrixTable label="Orders by client and product" min={reference ? 200 + products.length * 60 : 260 + products.length * 72}>
               <thead>
                 <tr>
                   <Th>Client</Th>

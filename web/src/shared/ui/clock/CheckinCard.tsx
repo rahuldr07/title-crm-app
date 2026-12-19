@@ -9,6 +9,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Glyph } from '@/shared/ui/IntentIcon'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PlacePick } from './PlacePick'
 
 const RING = {
@@ -51,6 +52,7 @@ export interface CheckinProps {
   onSwitch: (to: Place) => void
   onFix: () => void
   onAgain?: (() => void) | undefined
+  figures?: boolean | undefined
 }
 
 const Facts = ({ items, children }: { items: (readonly [string, string | undefined])[]; children?: ReactNode }) => (
@@ -88,7 +90,7 @@ export function CheckinCard(p: CheckinProps) {
       ) : (
         <>
           <h2 className="tf-checkin__title">{`${greeting(Math.floor(p.clock / 60))}, ${p.first}`}</h2>
-          <p>
+          <p hidden={p.figures && !!sh && s.kind === 'before'}>
             {sh && s.kind === 'before' ? (
               <>
                 {head} · starts {s.startsIn ? <>in <b>{span(s.startsIn)}</b></> : 'now'} · late after {lateAfter}
@@ -171,18 +173,29 @@ export function CheckinCard(p: CheckinProps) {
       </>
     )
   }
+  const tiles =
+    p.figures && sh && out ? (
+      <Kpis label="Today’s shift" style={{ margin: 'var(--gap) 0 var(--stack)' }}>
+        <Kpi title="Today’s shift" icon="clock" value={`${sh.from}–${sh.to}`} detail={`${p.zone} · ${sh.name}`} />
+        <Kpi title="Starts in" icon="target" value={s.kind === 'before' ? (s.startsIn ? span(s.startsIn) : 'Now') : 'Started'} detail={`at ${sh.from} ${p.zone}`} />
+        <Kpi title="Late after" icon="alert" value={lateAfter} tone="warn" detail={p.zone} />
+      </Kpis>
+    ) : null
   return (
-    <Card padded className="tf-checkin">
-      <section className="tf-checkin__row" aria-label="Your day">
-        <span className="tf-checkin__ring" data-ring={ring}>
-          {RING[ring]}
-        </span>
-        <div className="tf-checkin__text">
-          {body}
-          {p.note}
-        </div>
-        <div className="tf-checkin__acts">{acts}</div>
-      </section>
-    </Card>
+    <>
+      <Card padded className="tf-checkin">
+        <section className="tf-checkin__row" aria-label="Your day">
+          <span className="tf-checkin__ring" data-ring={ring}>
+            {RING[ring]}
+          </span>
+          <div className="tf-checkin__text">
+            {body}
+            {p.note}
+          </div>
+          <div className="tf-checkin__acts">{acts}</div>
+        </section>
+      </Card>
+      {tiles}
+    </>
   )
 }

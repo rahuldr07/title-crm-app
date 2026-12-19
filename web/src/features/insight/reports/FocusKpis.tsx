@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { cx } from '@/shared/ui/style'
+import { useVariant } from '@/shared/lib/appearance'
 import { Banner } from '@/shared/ui/Banner'
 
 export interface FocusCard {
@@ -10,7 +11,7 @@ export interface FocusCard {
   value: ReactNode
   detail: ReactNode
   count?: number
-  tone?: 'bad' | 'warn' | undefined
+  tone?: 'ok' | 'bad' | 'warn' | undefined
 }
 
 export function FocusKpis({
@@ -22,8 +23,9 @@ export function FocusKpis({
   focus: string
   onFocus: (key: string) => void
 }) {
+  const reference = useVariant() === 'reference'
   return (
-    <Kpis>
+    <Kpis plain>
       {cards.map((c) => {
         const on = focus === c.key
         const live = c.count === undefined || c.count > 0
@@ -32,22 +34,26 @@ export function FocusKpis({
             key={c.key}
             title={c.title}
             value={c.value}
-            tone={c.tone}
+            tone={reference || c.tone !== 'ok' ? c.tone : undefined}
             pressed={on}
             onClick={live ? () => onFocus(on ? 'all' : c.key) : undefined}
-            detail={
-              <>
-                {c.detail}
-                {live ? (
-                  <>
-                    {' '}
-                    <span className={cx(on ? 'text-primary' : 'text-foreground', 'text-xs whitespace-nowrap')}>
-                      · {on ? 'showing these' : 'show these'}
-                    </span>
-                  </>
-                ) : null}
-              </>
-            }
+            {...(reference
+              ? { ...(live ? { hint: on ? 'Showing these' : 'Show these' } : {}), detail: c.detail }
+              : {
+                  detail: (
+                    <>
+                      {c.detail}
+                      {live ? (
+                        <>
+                          {' '}
+                          <span className={cx(on ? 'text-primary' : 'text-foreground', 'text-xs whitespace-nowrap')}>
+                            · {on ? 'showing these' : 'show these'}
+                          </span>
+                        </>
+                      ) : null}
+                    </>
+                  ),
+                })}
           />
         )
       })}

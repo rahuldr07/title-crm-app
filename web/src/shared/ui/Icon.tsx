@@ -78,6 +78,7 @@ export type IconName =
   | 'filter'
   | 'bullseye'
   | 'repeat'
+  | 'expand'
 
 const SPRITE = `${import.meta.env.BASE_URL}icons.svg`
 

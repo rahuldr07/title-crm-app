@@ -209,6 +209,17 @@ export function OrderParts() {
       <span className="gal-small" role="status">
         {picked ? `Would open the person picker for ${picked}.` : 'A stage with a caret opens the person picker.'}
       </span>
+      <span className="gal-label">Circles, as on the order page's Assignments: a circle to pick who does a stage, a locked one for a held stage</span>
+      <Track
+        label="Order progress in circles"
+        circles
+        steps={[
+          { label: 'Search', state: 'done', who: 'Sathya Moorthy', meta: 'Done' },
+          { label: 'Typing', state: 'now', who: 'Pavan Kumar', by: '6:34 AM IST · in 3h 34m', onPick: () => setPicked('Typing') },
+          { label: 'Typing QC', state: 'todo', by: '8:44 AM IST · 1h late', late: true, onPick: () => setPicked('Typing QC') },
+          { label: 'RTS', state: 'todo' },
+        ]}
+      />
       <span className="gal-label">Blocked with nobody on it, and waiting on someone else</span>
       <Track
         label="A blocked order"

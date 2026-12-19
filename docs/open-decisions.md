@@ -375,3 +375,18 @@ Decided: `backend/decisions/intake-automatic.md`.
 112. **A switch to stop mail orders waiting.** Should a company setting let mail orders be placed
     as soon as they are made again, as typed-in orders are? Today (as built): every mail order
     waits until a lead gives it out.
+## Work monitor (11 Dec 2026)
+
+113. **Sending an alert from Team › Work monitor.** The reference sends a lead or a staff member an
+    in-app alert (and later Microsoft Teams). The backend has no endpoint that creates a notification,
+    and departments have no named lead. Add a send-notification write and a department lead? Today (as
+    built): Notify drafts the message and copies it; nothing is sent.
+114. **A staff member's own Work monitor.** The reference gives staff "My priority queue" with their
+    late and at-risk stages. Team is only for people who assign work. Put it on My work, or leave My
+    work's queue as it is? Today (as built): no staff view.
+
+## Two layouts (11 Dec 2026)
+
+115. **A fifth stylesheet.** The Reference layout's look is `public/reference.css` (about 5.3 KB
+    gzip), loaded only when a person picks that layout, so the rule of four stylesheets is broken.
+    Keep it, or fold it into the kit with `[data-ui]` scopes? Today (as built): kept apart.

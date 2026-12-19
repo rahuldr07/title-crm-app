@@ -1,16 +1,23 @@
 import { monthLabel } from '@/shared/lib/format'
+import type { UiVariant } from '@/shared/lib/appearance'
 
 export type ApprovalKind = 'leave' | 'correction' | 'overtime' | 'swap' | 'compoff' | 'loan' | 'claim'
 
 export const KIND_LABEL: Record<ApprovalKind, string> = {
   leave: 'Leave',
-  correction: 'Punch corrections',
+  correction: 'Attendance corrections',
   overtime: 'Overtime',
   swap: 'Shift swaps',
   compoff: 'Comp-offs',
   loan: 'Loans and advances',
   claim: 'Claims',
 }
+
+const MAIN_KIND_LABEL: Partial<Record<ApprovalKind, string>> = { correction: 'Punch corrections' }
+
+export const kindLabel = (kind: ApprovalKind, ui: UiVariant): string => (ui === 'main' ? MAIN_KIND_LABEL[kind] : undefined) ?? KIND_LABEL[kind]
+
+export const rowLabel = (row: Pick<ApprovalRow, 'kind' | 'label'>, ui: UiVariant): string => (ui === 'main' && row.kind === 'correction' ? 'Punch correction' : row.label)
 
 export interface ApprovalRow {
   id: string

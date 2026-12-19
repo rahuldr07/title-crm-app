@@ -15,6 +15,7 @@ import { usePayrollServer } from '@/domain/payroll/usePayrollServer'
 import { useNotificationsServer } from '@/domain/notifications/useNotificationsServer'
 import { useApprovalWatch } from '@/domain/approvals/useApprovals'
 import { useWorkflowServer } from '@/domain/company/useWorkflowServer'
+import { useLayoutServer } from '@/domain/appearance/useLayoutServer'
 
 export default function ServerSync() {
   useCoverageServer()
@@ -34,5 +35,6 @@ export default function ServerSync() {
   usePayrollServer()
   useWorkflowServer()
   useApprovalWatch()
+  useLayoutServer()
   return null
 }

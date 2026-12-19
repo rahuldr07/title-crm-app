@@ -1,4 +1,5 @@
 import { PAY_WORDS } from '@/domain/payroll/payWords'
+import { useVariant } from '@/shared/lib/appearance'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useGo } from '@/shared/hooks/useGo'
@@ -73,6 +74,7 @@ function Review({ month, run, d }: { month: string; run: WireRun; d: RunDetail }
 }
 
 export function RunPanel({ month, run, d, failed, stage, reviewed, register, action }: { month: string; run: WireRun | undefined; d: RunDetail | undefined; failed: boolean; stage: PayStage; reviewed: boolean; register: () => void; action: ReactNode }) {
+  const reference = useVariant() === 'reference'
   if (failed) {
     return (
       <Banner tone="danger" title="This run could not be read from the server">
@@ -83,22 +85,24 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register, act
   if (run && !d) return <Note top={12}>Loading {monthName(month)} from the server.</Note>
   const t = d?.totals
   const facts = { month: monthName(month), people: t?.people ?? 0, server: true, ...(run ? { figuredOn: `${fmtDate(dayDate(istDay(new Date(run.created_at))))} IST` } : {}) }
+  const status = <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={t ? { text: `${t.people} people on the run`, tone: null } : null} action={action} />
   return (
     <>
-      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={t ? { text: `${t.people} people on the run`, tone: null } : null} action={action} />
+      {reference ? null : status}
       {d && t ? (
         <>
           <PayFigures
             items={[
-              ['On the payroll', t.people, d.checks.some((c) => c.blocks_bank_file) ? `${d.checks.filter((c) => c.blocks_bank_file).length} would bounce at the bank` : 'all payable'],
+              [reference ? 'Employees on payroll' : 'On the payroll', t.people, d.checks.some((c) => c.blocks_bank_file) ? `${d.checks.filter((c) => c.blocks_bank_file).length} would bounce at the bank` : 'all payable'],
               ['Gross earnings', rupees(t.gross), 'before deductions'],
               ['Deductions', rupees(t.deductions), `PF ${rupees(t.pf_employee)} · TDS ${rupees(t.tds)}`],
               [PAY_WORDS.paid, rupees(t.net), Number(t.reimbursed) ? `incl. ${rupees(t.reimbursed)} claims` : `to ${t.people} bank accounts`],
             ]}
           />
-          <RulesLine />
+          {reference ? null : <RulesLine />}
         </>
       ) : null}
+      {reference ? status : null}
       <PayrollSteps
         facts={facts}
         stage={stage}
@@ -113,6 +117,7 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register, act
             : {}
         }
       />
+      {reference && d && t ? <RulesLine /> : null}
     </>
   )
 }

@@ -84,7 +84,7 @@ const kpi = async (page, title) => {
 }
 const exceptions = async (page) => {
   await go(page, '/team?tab=place')
-  await main(page).getByRole('tab', { name: /^Nobody on it/ }).waitFor()
+  await main(page).getByRole('tab', { name: /^Unassigned/ }).waitFor()
   const t = await text(page)
   const now = t.match(/(\d+) orders? can start now with nobody on/)
   const later = t.match(/(\d+) more ha(?:s|ve) a later stage nobody is on/)
@@ -105,8 +105,8 @@ const newOrder = async (page, { county, address, client }) => {
 const openOrder = (page, id) => go(page, `/orders/${id}`)
 const unfold = async (page) => {
   const fold = main(page).getByRole('button', { name: /^Stages/ }).first()
-  await fold.waitFor()
-  if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
+  await fold.or(main(page).locator('#rail')).first().waitFor()
+  if ((await fold.count()) && (await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
 }
 const assignRest = async (page, why) => {
   await unfold(page)
@@ -193,15 +193,16 @@ const before = await exceptions(desk)
 const deliveredOf = async () => {
   await go(desk, '/reports?tab=Turnaround')
   const until = Date.now() + 10_000
-  let m = (await text(desk)).match(/of ([\d,]+) delivered/)
+  let m = (await text(desk)).match(/of ([\d,]+) delivered/i)
   while (!m && Date.now() < until) {
     await sleep(150)
-    m = (await text(desk)).match(/of ([\d,]+) delivered/)
+    m = (await text(desk)).match(/of ([\d,]+) delivered/i)
   }
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const turnaround = await deliveredOf()
 await go(desk, '/orders/inbox')
+await main(desk).getByRole('navigation', { name: 'Emails' }).getByRole('button').first().click()
 await main(desk).getByRole('button', { name: 'Create order', exact: true }).waitFor()
 await sleep(400)
 await desk.mouse.move(0, 0)
@@ -237,7 +238,7 @@ console.log('hold and resume')
 await as(desk, ADMIN)
 await openOrder(desk, id)
 await moveTo(desk, 'Hold', 'Client asked us to wait')
-await expect('Hold keeps the order on Typing', async () => /Typing\s*, waiting Ashok S (?:By .*? )?Waiting/.test(await track(desk)))
+await expect('Hold keeps the order on Typing', async () => /Typing\s*, waiting Ashok S (?:AS (?:, fixed here )?)?(?:By .*? )?Waiting/.test(await track(desk)))
 await expect('and the clock reads paused', async () => (await text(desk)).includes('clock paused'))
 await as(desk, who('ashok.s'))
 await openOrder(desk, id)

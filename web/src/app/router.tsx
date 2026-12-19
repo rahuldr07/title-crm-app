@@ -13,6 +13,7 @@ import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { safeNext } from '@/shared/lib/nextPath'
 import { LookContext } from '@/shared/ui/look'
+import { currentAppearance, useVariant } from '@/shared/lib/appearance'
 import { hosted } from './Hosted'
 import { moved } from './Moved'
 import { MOVED_PATHS } from './redirects'
@@ -24,7 +25,9 @@ const rootRoute = createRootRoute({
   errorComponent: RouteError,
 })
 
-function page(load: Load, look?: 'classic') {
+type Screen = (() => React.JSX.Element) & { preload?: () => Promise<void> | undefined }
+
+function page(load: Load, look?: 'classic'): Screen {
   const Screen = lazyRouteComponent(load)
   function Page() {
     useDateFormat()
@@ -43,6 +46,20 @@ function page(load: Load, look?: 'classic') {
   return preload ? Object.assign(Page, { preload }) : Page
 }
 
+function byLayout(reference: Load, original: Load) {
+  const Reference = page(reference)
+  const Original = page(original)
+  function Layout() {
+    return useVariant() === 'reference' ? <Reference /> : <Original />
+  }
+  const preload = async () => {
+    const ref = currentAppearance().ui === 'reference'
+    const pick = ref ? Reference : Original
+    await (pick.preload ? pick.preload() : (ref ? reference : original)())
+  }
+  return Object.assign(Layout, { preload })
+}
+
 const screen = <P extends string>(path: P, load: Load) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: page(load) })
 
@@ -50,6 +67,9 @@ const texts =
   <K extends string>(...keys: K[]) =>
   (s: Record<string, unknown>): Partial<Record<K, string>> =>
     Object.fromEntries(keys.flatMap((k) => (typeof s[k] === 'string' ? [[k, s[k]]] : []))) as Partial<Record<K, string>>
+
+const searched = <P extends string, K extends string>(path: P, load: Load, ...keys: K[]) =>
+  createRoute({ getParentRoute: () => rootRoute, path, validateSearch: texts(...keys), component: page(load) })
 
 const host = <P extends HostPath, K extends string>(path: P, ...keys: K[]) =>
   createRoute({ getParentRoute: () => rootRoute, path, validateSearch: texts(...keys), component: hosted(path) })
@@ -64,12 +84,12 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/orders',
     validateSearch: ordersSearch,
-    component: page(() => import('@/features/production/orders/OrdersPage')),
+    component: byLayout(() => import('@/features/production/orders/OrdersPage'), () => import('@/features/production/orders/original/OrdersPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/orders/new',
-    component: page(() => import('@/features/production/orders/NewOrderPage')),
+    component: byLayout(() => import('@/features/production/orders/NewOrderPage'), () => import('@/features/production/orders/original/NewOrderPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -77,7 +97,7 @@ const routeTree = rootRoute.addChildren([
     remountDeps: ({ params }) => params.orderId,
     validateSearch: (s: Record<string, unknown>): { tab?: string } =>
       typeof s.tab === 'string' ? { tab: s.tab } : {},
-    component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
+    component: byLayout(() => import('@/features/production/orders/detail/OrderDetailPage'), () => import('@/features/production/orders/original/detail/OrderDetailPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -91,18 +111,10 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('tab', 'view', 'part', 'day', 'open', 'q', 'show'),
     component: page(() => import('@/features/production/assignment/TeamPage')),
   }),
-  screen('/orders/inbox', () => import('@/features/production/orders/inbox/InboxPage')),
+  createRoute({ getParentRoute: () => rootRoute, path: '/orders/inbox', component: byLayout(() => import('@/features/production/orders/inbox/InboxPage'), () => import('@/features/production/orders/original/inbox/InboxPage')) }),
   screen('/orders/$orderId/form', () => import('@/features/production/orders/FormWindow')),
   screen('/orders/inbox/$draftId/form', () => import('@/features/production/orders/FormWindow')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/commitment',
-    validateSearch: (s: Record<string, unknown>): { order?: string; tab?: string } => ({
-      ...(typeof s.order === 'string' ? { order: s.order } : {}),
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-    }),
-    component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
-  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/commitment', validateSearch: texts('order', 'tab'), component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic') }),
 
   screen('/clients/prospects/$leadId', () => import('@/features/business/clients/detail/LeadDetailPage')),
   createRoute({
@@ -111,63 +123,22 @@ const routeTree = rootRoute.addChildren([
     validateSearch: billingSearch,
     component: page(() => import('@/features/business/invoicing/BillingPage')),
   }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/billing/$invoiceId',
-    validateSearch: texts('client', 'm'),
-    component: page(() => import('@/features/business/invoicing/InvoicePage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/clients',
-    validateSearch: texts('view', 'add', 'part'),
-    component: page(() => import('@/features/business/clients/ClientsPage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/clients/$clientCode',
-    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
-    component: page(() => import('@/features/business/clients/detail/ClientDetailPage')),
-  }),
+  searched('/billing/$invoiceId', () => import('@/features/business/invoicing/InvoicePage'), 'client', 'm'),
+  searched('/clients', () => import('@/features/business/clients/ClientsPage'), 'view', 'add', 'part'),
+  searched('/clients/$clientCode', () => import('@/features/business/clients/detail/ClientDetailPage'), 'tab'),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/time',
-    validateSearch: texts('tab', 'm', 'late'),
-    component: page(() => import('@/features/hrms/attendance/AttendancePage')),
-  }),
+  searched('/time', () => import('@/features/hrms/attendance/AttendancePage'), 'tab', 'm', 'late'),
   host('/payroll', 'part', 'tab', 'm', 'p', 'pill'),
   host('/me/time', 'part', 'tab', 'pill', 'apply', 'd'),
   host('/me/pay', 'part', 'pill', 'ask'),
   screen('/me/profile', () => import('@/features/configure/people/MyProfilePage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/payslips/$personId',
-    validateSearch: (s: Record<string, unknown>): { m?: string } =>
-      typeof s.m === 'string' ? { m: s.m } : {},
-    component: page(() => import('@/features/hrms/payslips/detail/PayslipDetailPage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/hiring',
-    validateSearch: texts('job', 'tab'),
-    component: page(() => import('@/features/hrms/recruitment/RecruitmentPage')),
-  }),
+  searched('/payslips/$personId', () => import('@/features/hrms/payslips/detail/PayslipDetailPage'), 'm'),
+  searched('/hiring', () => import('@/features/hrms/recruitment/RecruitmentPage'), 'job', 'tab'),
+  searched('/performance', () => import('@/features/hrms/performance/PerformancePage'), 'tab', 'p'),
   screen('/petty', () => import('@/features/hrms/petty-cash/PettyCashPage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/me/pay/loans/$loanId',
-    validateSearch: (s: Record<string, unknown>): { tab?: string } =>
-      typeof s.tab === 'string' ? { tab: s.tab } : {},
-    component: page(() => import('@/features/hrms/loans/detail/LoanDetailPage')),
-  }),
+  searched('/me/pay/loans/$loanId', () => import('@/features/hrms/loans/detail/LoanDetailPage'), 'tab'),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/counties',
-    validateSearch: texts('f', 'c'),
-    component: page(() => import('@/features/reference/counties/CountiesPage')),
-  }),
+  searched('/counties', () => import('@/features/reference/counties/CountiesPage'), 'f', 'c'),
 
   createRoute({
     getParentRoute: () => rootRoute,
@@ -190,37 +161,17 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/insight/reports/ReportsPage')),
   }),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/people/$personId',
-    validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
-    component: page(() => import('@/features/configure/people/detail/PersonDetailPage')),
-  }),
+  searched('/people/$personId', () => import('@/features/configure/people/detail/PersonDetailPage'), 'tab'),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/people',
-    validateSearch: texts('add', 'view'),
-    component: page(() => import('@/features/configure/people/PeoplePage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/approvals',
-    validateSearch: texts('kind'),
-    component: page(() => import('@/features/hrms/approvals/ApprovalsPage')),
-  }),
+  searched('/people', () => import('@/features/configure/people/PeoplePage'), 'add', 'view'),
+  searched('/approvals', () => import('@/features/hrms/approvals/ApprovalsPage'), 'kind'),
   screen('/chat', chatPage),
   screen('/chat/$id', chatPage),
   screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
   screen('/settings', () => import('./SettingsPage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/settings/$section',
-    validateSearch: texts('tab', 'sub'),
-    component: page(() => import('./SettingsPage')),
-  }),
+  searched('/settings/$section', () => import('./SettingsPage'), 'tab', 'sub'),
   ...MOVED_PATHS.map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,

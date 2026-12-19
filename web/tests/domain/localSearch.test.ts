@@ -3,6 +3,7 @@ import { actionOf, homeGroups, localGroups, rememberedOf, RESET_DEMO, type Palet
 import { STAFF } from '@/data/people'
 import type { Person } from '@/data/types'
 import { recentsOf, remember } from '@/domain/search/recents'
+import { setAppearance } from '@/shared/lib/appearance'
 import { must } from './must'
 
 const person = (id: string): Person => must(STAFF.find((s) => s.id === id), `the seeded person "${id}"`)
@@ -55,9 +56,13 @@ describe('the search box offers things to do', () => {
 describe('the search box finds settings and account actions', () => {
   it('finds the settings sections for someone who may open them, and by everyday words', () => {
     expect(labels(ADMIN, 'roles', 'Settings')).toContain('Roles and access')
-    expect(labels(ADMIN, 'turnaround', 'Settings')).toEqual(['SLA and turnaround'])
+    expect(labels(ADMIN, 'turnaround', 'Settings')).toEqual(['Delivery time targets'])
     expect(labels(ADMIN, 'setup', 'Settings')).toEqual(['Setup checklist'])
+    expect(labels(ADMIN, 'late mark', 'Settings')).toEqual(['Attendance rules and locations'])
+    setAppearance({ ui: 'main' })
+    expect(labels(ADMIN, 'turnaround', 'Settings')).toEqual(['SLA and turnaround'])
     expect(labels(ADMIN, 'late mark', 'Settings')).toEqual(['Attendance rules and sites'])
+    setAppearance({ ui: 'reference' })
   })
 
   it('keeps the company settings from someone they would refuse', () => {
@@ -67,7 +72,7 @@ describe('the search box finds settings and account actions', () => {
 
   it('still finds a rule that applies to everyone, locked, for someone who may not change it', () => {
     const rules = localGroups(STAFF_MEMBER, 'late mark', OFFLINE).find((g) => g.heading === 'Settings')?.items
-    expect(rules).toMatchObject([{ label: 'Attendance rules and sites', locked: true, hint: 'Set by your admin' }])
+    expect(rules).toMatchObject([{ label: 'Attendance rules and locations', locked: true, hint: 'Set by your admin' }])
   })
 
   it('finds security, the demo reset and signing out, each only where the account menu offers it', () => {

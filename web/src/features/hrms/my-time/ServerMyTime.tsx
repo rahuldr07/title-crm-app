@@ -1,4 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { swapsToAnswer, unreadNames as attendanceUnread } from '@/domain/attendance/attendance.map'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
@@ -12,6 +13,7 @@ import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { wallNow } from '@/shared/lib/clock'
 import { dayLabel, istDay, zoneLabel } from '@/shared/lib/ist'
+import { useVariant } from '@/shared/lib/appearance'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -29,6 +31,7 @@ import { askKind } from './myTime'
 import { serverRequests } from './serverRequests'
 
 export function ServerMyTime() {
+  const reference = useVariant() === 'reference'
   const attendance = useAttendanceBook()
   const leave = useLeaveBook()
   const loans = useLoansBook()
@@ -42,9 +45,9 @@ export function ServerMyTime() {
   const [fault, refuse] = useRefusal()
   const { apply } = useSearch({ from: '/me/time' })
   const mineId = leave.balances?.staff_member_id ?? attendance.today?.day.staff_member_id
-  const shift = attendance.shifts.find((s) => s.id === attendance.today?.day.shift_id)
   const unread = [attendanceUnread(attendance.unread), leaveUnread(leave.unread)].filter(Boolean).join(', ')
   const noRecord = attendance.noRecord || leave.noRecord
+  const shift = attendance.shifts.find((s) => s.id === attendance.today?.day.shift_id)
 
   useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
@@ -83,8 +86,8 @@ export function ServerMyTime() {
     <>
       <PageHead
         title="My time"
-        sub={shift ? `${shift.name}, ${shift.starts_at}–${shift.ends_at} ${zoneLabel()}` : 'No shift on your roster today'}
-        actions={<Btn onClick={() => ask()}>Ask for…</Btn>}
+        sub={reference ? 'Check in, request leave and track your attendance.' : shift ? `${shift.name}, ${shift.starts_at}–${shift.ends_at} ${zoneLabel()}` : 'No shift on your roster today'}
+        actions={<Btn onClick={() => ask()}>{reference ? '＋ New request' : 'Ask for…'}</Btn>}
       />
       {noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
@@ -115,13 +118,14 @@ export function ServerMyTime() {
           {s.reason}
         </Banner>
       ))}
-      <Checkin />
+      <Checkin figures />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <MyRequests rows={rows} />
           <ServerMonthLine />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+          <BestPerformer />
           <ServerLeaveLeft />
         </div>
       </div>

@@ -25,6 +25,7 @@ import { useStaff } from '@/domain/people/roster'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 import { checkAverages, outlierNote, teamSummary, weakDepartments } from './qcStats'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function Quality({
   deliveries,
@@ -68,6 +69,7 @@ function Scores({
   onRange: (next: RangeState) => void
   onOpenRules: () => void
 }) {
+  const reference = useVariant() === 'reference'
   const everyone = useStaff()
   const navigate = useGo()
   const stageName = useStageName()
@@ -183,7 +185,7 @@ function Scores({
           },
           {
             key: 'unrated',
-            title: 'Rated',
+            title: reference ? 'Rated checks' : 'Rated',
             value: <span className={cover < 90 ? 'text-warning-text' : 'text-success-text'}>{cover}%</span>,
             tone: cover < 90 ? 'warn' : undefined,
             detail: `${rows.length.toLocaleString()} of ${opportunities.toLocaleString()} checks`,
@@ -198,10 +200,10 @@ function Scores({
           },
           {
             key: 'defects',
-            title: 'Defects logged',
+            title: reference ? 'Quality issues found' : 'Defects logged',
             value: defects.length,
             tone: defects.length ? 'bad' : undefined,
-            detail: 'a score of 3 or below',
+            detail: reference ? 'A score of 3 or below' : 'a score of 3 or below',
             count: defects.length,
           },
         ]}
@@ -233,14 +235,13 @@ function Scores({
           <DataTable
             noun="people"
             min={860}
-           
             cols={[
-              { l: 'Staff', w: 190, f: 0 },
+              { l: 'Staff', w: reference ? 150 : 190, f: 0 },
               { l: 'Rated', w: 80, f: 0, num: true },
-              { l: 'Defects', w: 90, f: 0, num: true },
-              { l: 'Score', w: 130, f: 0, num: true },
+              { l: 'Defects', w: reference ? 80 : 90, f: 0, num: true },
+              { l: 'Score', w: reference ? 110 : 130, f: 0, num: true },
               { l: 'Stages', w: 90, f: 0, num: true },
-              { l: 'On budget', w: 120, f: 0, num: true },
+              { l: 'On budget', w: reference ? 100 : 120, f: 0, num: true },
               { l: 'Standing' },
             ]}
             rows={people.map((p) => {

@@ -14,11 +14,11 @@ describe('My pay’s latest payslip', () => {
     const f = payFigures({ gross: s.gross, taken: s.totalDed, claims: s.claims, net: s.net })
     const of = (label: string) => f.parts.find(([l]) => l === label)?.[1] ?? 0
     expect(of(PAY_WORDS.claims)).toBe(s.claims)
-    expect(of('Earned') - of('Taken off') + of(PAY_WORDS.claims)).toBe(f.paid)
+    expect(of('Gross earnings') - of('Deductions') + of(PAY_WORDS.claims)).toBe(f.paid)
     expect(f.paid).toBe(s.net)
   })
 
   it('leaves the claims figure out when nothing was claimed', () => {
-    expect(payFigures({ gross: 100, taken: 20, claims: 0, net: 80 }).parts.map(([l]) => l)).toEqual(['Earned', 'Taken off'])
+    expect(payFigures({ gross: 100, taken: 20, claims: 0, net: 80 }).parts.map(([l]) => l)).toEqual(['Gross earnings', 'Deductions'])
   })
 })

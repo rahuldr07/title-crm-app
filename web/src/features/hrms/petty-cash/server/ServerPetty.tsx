@@ -1,4 +1,5 @@
 import { Fault } from '@/shared/ui/Fault'
+import { useVariant } from '@/shared/lib/appearance'
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -103,6 +104,7 @@ function CountModal({ boxId, onDone }: { boxId: string; onDone: (spec: ToastSpec
 }
 
 export function ServerPetty() {
+  const reference = useVariant() === 'reference'
   const book = usePettyBook()
   const { openModal, closeModal, toast } = useUi()
   const box = book.boxes.find((b) => !b.retired) ?? book.boxes[0]
@@ -146,24 +148,24 @@ export function ServerPetty() {
         more={rules}
         actions={
           <>
-            <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
-              Count the box
+            <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: reference ? 'Count cash' : 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
+              {reference ? 'Count cash' : 'Count the box'}
             </Btn>
             <Btn {...blockedBy(recordRefusal)} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
-              Add an entry
+              {reference ? '＋ Add an entry' : 'Add an entry'}
             </Btn>
           </>
         }
         figures={
           <Kpis>
-            <Kpi title="In the box now" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+            <Kpi title={reference ? 'Cash available' : 'In the box now'} value={inr2(num(box.balance))} detail={`${reference ? 'Cash fund' : 'float'} ${inr2(num(box.float_amount))}`} />
             <Kpi title="Spent this month" value={inr2(spent)} detail="paid out of the box" />
             <Kpi title="Last counted" value={box.last_counted_on ? `${fmtDate(dayDate(box.last_counted_on))} IST` : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
             <Kpi
-              title="At the last count"
+              title={reference ? 'Last cash check' : 'At the last count'}
               value={!lastCount ? '—' : short === null ? inr2(num(lastCount.counted)) : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
-              tone={short ? 'bad' : undefined}
-              detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : 'against the ledger'}
+              tone={short ? 'bad' : short === 0 && lastCount && reference ? 'ok' : undefined}
+              detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : reference ? 'Compared with cash records' : 'against the ledger'}
             />
           </Kpis>
         }
@@ -174,8 +176,8 @@ export function ServerPetty() {
         </Banner>
       ) : null}
       {box.count_due ? (
-        <Banner tone="warning" title="A count is due" top={14}>
-          Until someone independent has counted the box, the ledger balance is a figure rather than a fact.
+        <Banner tone="warning" title={reference ? 'Cash count is due' : 'A count is due'} top={14}>
+          {reference ? 'Count the cash and compare it with the recorded balance.' : 'Until someone independent has counted the box, the ledger balance is a figure rather than a fact.'}
         </Banner>
       ) : null}
       {noReceipt.length ? (
@@ -189,12 +191,12 @@ export function ServerPetty() {
         </Banner>
       ) : null}
       <Card top={16}>
-        <CardHead title="Ledger" />
+        <CardHead title={reference ? 'Cash transactions' : 'Ledger'} />
         <DataTable
           noun="entries"
           min={760}
           mobile="cards"
-          cols={[{ l: 'Date (IST)', w: 120, f: 0 }, { l: 'What for', card: 'primary' }, { l: 'Who', w: 150, f: 0 }, { l: 'In', w: 120, f: 0, num: true }, { l: 'Out', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Voucher', w: 110, f: 0 }]}
+          cols={[{ l: 'Date (IST)', w: 120, f: 0 }, { l: reference ? 'Purpose' : 'What for', card: 'primary' }, { l: reference ? 'Person' : 'Who', w: reference ? 140 : 150, f: 0 }, { l: 'In', w: 120, f: 0, num: true }, { l: 'Out', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Voucher', w: 110, f: 0 }]}
           rows={book.ledger.map((r) => ({
             id: r.id,
             c: [
@@ -212,12 +214,12 @@ export function ServerPetty() {
         />
       </Card>
       <Card top={16}>
-        <CardHead title="Counts" />
+        <CardHead title={reference ? 'Cash count history' : 'Counts'} />
         <DataTable
           noun="counts"
           min={560}
           mobile="cards"
-          cols={[{ l: 'When (IST)', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Ledger', w: 120, f: 0, num: true }, { l: 'Short or over', w: 160, f: 0 }, { l: 'Note' }]}
+          cols={[{ l: 'When (IST)', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Ledger', w: 120, f: 0, num: true }, { l: reference ? 'Cash difference' : 'Short or over', w: 160, f: 0 }, { l: 'Note' }]}
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [

@@ -15,7 +15,8 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { SkeletonPage } from '@/shared/ui/Skeleton'
 import { NotFound } from './NotFound'
 import { Icon } from './navIcons'
-import { SECTIONS, companyTab, onPath, sectionOf, sectionsFor, type Section } from './settings'
+import { SECTIONS, companyTab, onPath, sectionLabel, sectionOf, sectionsFor, type Section } from './settings'
+import { useVariant } from '@/shared/lib/appearance'
 import { SECTION_ICON, findSections } from './settingsFind'
 
 const SCREENS: Record<string, ComponentType> = Object.fromEntries(SECTIONS.map((s) => [s.id, lazy(s.load as () => Promise<{ default: ComponentType }>)]))
@@ -41,15 +42,16 @@ export default function SettingsPage() {
   const { section: asked } = useParams({ strict: false })
   const search: Record<string, unknown> = useSearch({ strict: false })
   const who = whoOf(me)
-  const shown = sectionsFor(who)
-  const section = sectionOf(who, asked)
+  const ui = useVariant()
+  const shown = sectionsFor(who, ui)
+  const section = sectionOf(who, asked, ui)
   const refused = asked !== undefined && asked !== section?.id && SECTIONS.filter(onPath(who)).some((s) => s.id === asked)
   const old = asked === 'company' ? companyTab(search.tab) : undefined
   const heading = useRef<HTMLHeadingElement>(null)
   const picked = useRef(false)
   const at = refused ? undefined : section
   const narrow = useMediaQuery(NARROW)
-  const find = useCallback((q: string) => findSections(sectionsFor(whoOf(me)), q), [me])
+  const find = useCallback((q: string) => findSections(sectionsFor(whoOf(me), ui), q), [me, ui])
   const open = (id: string) => {
     picked.current = true
     go({ to: '/settings/$section', params: { section: id } })
@@ -69,8 +71,8 @@ export default function SettingsPage() {
       <>
         <PageHead title="Settings" />
         <div className="tf-set__body">
-          <SettingsHead title={closed.label} sub={closed.sub} />
-          <Refusal cap={closed.lacks(who) ?? ''} what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
+          <SettingsHead title={sectionLabel(closed, ui)} sub={closed.sub} />
+          <Refusal cap={closed.lacks(who) ?? ''} what={`open ${sectionLabel(closed, ui)}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
         </div>
       </>
     )

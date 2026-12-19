@@ -1,8 +1,10 @@
 import { CopyButton } from './CopyButton'
 import type { ReactNode } from 'react'
-import { Parent } from './Button'
+import { Btn, Parent } from './Button'
+import { Glyph } from './IntentIcon'
 import { RowActions, type RowAction } from './RowActions'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function PageHead({
   eyebrow,
@@ -33,11 +35,22 @@ export function PageHead({
 }) {
   useTitlePart('page', title)
   const Root = band ? 'header' : 'div'
+  const reference = useVariant() === 'reference'
+  const exported = reference ? more?.find((a) => /^Export\b/.test(a.label) && !a.refused) : undefined
+  const rest = exported ? more?.filter((a) => a !== exported) : more
   const acts =
     actions || more?.length ? (
       <div className="tf-pagehead__actions">
+        {exported ? (
+          <Btn variant="outline" title={exported.label} onClick={exported.onSelect}>
+            <Glyph>
+              <path d="M8 2.5v8m0 0 3-3m-3 3-3-3M3 13.5h10" />
+            </Glyph>
+            Export CSV
+          </Btn>
+        ) : null}
         {actions}
-        {more?.length ? <RowActions name={title} actions={more} /> : null}
+        {rest?.length ? <RowActions name={title} actions={rest} /> : null}
       </div>
     ) : null
   return (

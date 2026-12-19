@@ -34,11 +34,11 @@ export const SECTION_WORDS: Record<string, string> = {
   roles: 'permissions permission access users menu who can see rights',
   attendance: 'late mark shift overtime check-in office site location',
   requests: 'leave overtime shift swap advance loan claim correction allow enable disable on off ask',
-  leave: 'days vacation sick casual annual allowed',
+  leave: 'days vacation sick casual annual allowed policy kinds',
   workflow: 'stages steps process',
-  turnaround: 'sla due deadline promise promised clock tat hours time',
+  turnaround: 'sla turnaround due deadline promise promised clock tat hours time',
   assignment: 'assign queue routing levels',
-  qc: 'quality rating score',
+  qc: 'quality rating score qc',
   products: 'prices pricing catalog rates fees',
   counties: 'county links register import',
   pay: 'salary payroll deductions',
@@ -49,10 +49,10 @@ export const SECTION_WORDS: Record<string, string> = {
   security: 'audit log privacy support access',
 }
 
-export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'group'>[], query: string): string[] {
+export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'mainLabel' | 'group'>[], query: string): string[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const has = (text: string) => words.every((w) => text.includes(w))
   const named = shown.filter((s) => has(s.label.toLowerCase()))
-  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.group} ${SECTION_WORDS[s.id] ?? ''}`.toLowerCase()))
+  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.mainLabel ?? ''} ${s.group} ${SECTION_WORDS[s.id] ?? ''}`.toLowerCase()))
   return [...named, ...found].map((s) => s.id)
 }

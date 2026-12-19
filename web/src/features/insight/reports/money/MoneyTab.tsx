@@ -17,6 +17,7 @@ import { useReportExport } from '@/features/insight/reports/reportExport'
 import { moneyByClient, moneyByMonth, moneyCsv, moneyTotal, type MoneyRow } from './money'
 import { Note } from '@/shared/ui/Layout'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useVariant } from '@/shared/lib/appearance'
 
 const moneyCells = (x: MoneyRow): DataRow['c'] => [
   { v: money(x.billed), mono: true, sort: x.billed },
@@ -26,6 +27,7 @@ const moneyCells = (x: MoneyRow): DataRow['c'] => [
 ]
 
 export function MoneyTab() {
+  const reference = useVariant() === 'reference'
   const clients = useClients()
   useInvoiceStore()
   const inv = invoicesNow(clients)
@@ -35,7 +37,7 @@ export function MoneyTab() {
   const glance = billingGlance(clients, inv)
   const ages = ageing(inv, clients)
   const ageAll = ageTotal(ages)
-  useReportExport(() => moneyCsv(months))
+  useReportExport(() => moneyCsv(months, reference))
   const phone = useMediaQuery('(max-width: 639px)')
   const total = (n: number, cells: DataRow['c']): DataRow[] => (phone && n ? [{ id: 'all', c: cells.map((x, i) => ({ raw: <b className={i ? 'font-mono tabular-nums' : undefined}>{x.v}</b> })) }] : [])
 
@@ -50,16 +52,16 @@ export function MoneyTab() {
 
   return (
     <>
-      <Kpis>
+      <Kpis plain>
         <Kpi title="Billed" valueSize="var(--text-page)" value={money(all.billed)} detail={`${all.invoices} invoices · ${all.orders.toLocaleString()} orders`} />
         <Kpi title="Paid" valueSize="var(--text-page)" value={money(all.paid)} valueTone="ok" detail={`${rate}% of what was billed`} />
-        <Kpi title="Still owed" valueSize="var(--text-page)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="billed and not yet paid" />
+        <Kpi title="Still owed" valueSize="var(--text-page)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail={reference ? 'Billed and not yet paid' : 'billed and not yet paid'} />
         <Kpi
           title="Overdue"
           valueSize="var(--text-page)"
           value={money(all.overdue)} valueTone={all.overdue ? 'bad' : 'ok'}
           tone={all.overdue ? 'bad' : undefined}
-          detail="past the client’s terms"
+          detail={reference ? 'Past the payment due date' : 'past the client’s terms'}
         />
         <Kpi
           title="Ready to invoice"
@@ -92,16 +94,16 @@ export function MoneyTab() {
       <SectionHead>By month</SectionHead>
       <DataTable
         noun="months"
-        min={900}
+        min={reference ? 760 : 900}
         mobile="cards"
        
         footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, payrollTotal ? inr(payrollTotal) : '—']}
         cols={[
-          { l: 'Month', w: 120, f: 0, card: 'primary' },
-          { l: 'Invoices', w: 90, f: 0, num: true, card: 'secondary' },
+          { l: 'Month', w: reference ? 96 : 120, f: 0, card: 'primary' },
+          { l: 'Invoices', w: reference ? 80 : 90, f: 0, num: true, card: 'secondary' },
           { l: 'Orders invoiced', w: 90, f: 0, num: true, card: 'secondary' },
           { l: 'Billed', num: true, card: 'secondary' },
-          { l: 'Paid against it', num: true, card: 'secondary' },
+          { l: reference ? 'Paid' : 'Paid against it', num: true, card: 'secondary' },
           { l: 'Still owed', num: true, card: 'secondary' },
           { l: 'Overdue', num: true, card: 'secondary' },
           { l: 'Payroll cost (₹)', num: true, card: 'secondary' },
@@ -119,13 +121,13 @@ export function MoneyTab() {
         emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
       />
       <Note top={10}>
-        “Paid against it” is paid on that month’s invoices, whenever it arrived. No margin until an exchange rate is set.
+        {reference ? '“Paid”' : '“Paid against it”'} is paid on that month’s invoices, whenever it arrived. No margin until an exchange rate is set.
       </Note>
 
       <SectionHead>Ageing of what is owed</SectionHead>
       <DataTable
         noun="clients"
-        min={820}
+        min={reference ? 720 : 820}
         mobile="cards"
        
         footer={[ageAll.cl, ...AGE_BUCKETS.map((b) => (ageAll.owed[b] ? money(ageAll.owed[b]) : '—')), money(ageAll.total)]}
@@ -145,13 +147,13 @@ export function MoneyTab() {
       <SectionHead>By client</SectionHead>
       <DataTable
         noun="clients"
-        min={820}
+        min={reference ? 720 : 820}
         mobile="cards"
        
         footer={['All clients', String(all.invoices), all.orders.toLocaleString(), ...totalCells]}
         cols={[
           { l: 'Client', f: 1.2, card: 'primary' },
-          { l: 'Invoices', w: 90, f: 0, num: true, card: 'secondary' },
+          { l: 'Invoices', w: reference ? 80 : 90, f: 0, num: true, card: 'secondary' },
           { l: 'Orders invoiced', w: 90, f: 0, num: true, card: 'secondary' },
           { l: 'Billed', num: true, card: 'secondary' },
           { l: 'Paid', num: true, card: 'secondary' },

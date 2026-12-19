@@ -51,7 +51,7 @@ export function serverRequests({
       .map((c) => ({ id: `comp:${c.id}`, kind: 'Time off later', fact: `${dayLabel(c.work_on)} · ${compKindText(c.kind)} · ${plural(c.days, 'day')}`, status: status(compOffState(c.status)), at: at(c.work_on) })),
     ...corrections
       .filter((r) => r.staff_member_id === mineId)
-      .map((r) => ({ id: `fix:${r.id}`, kind: 'Punch correction', fact: `${dayLabel(r.work_on)} · ${CORRECTION_KIND[r.kind]}${r.location ? ` · ${placeName(r.location)}` : ''}`, status: status(DECISION_STATE(r.decision)), at: at(r.work_on) })),
+      .map((r) => ({ id: `fix:${r.id}`, kind: 'Attendance correction', fact: `${dayLabel(r.work_on)} · ${CORRECTION_KIND[r.kind]}${r.location ? ` · ${placeName(r.location)}` : ''}`, status: status(DECISION_STATE(r.decision)), at: at(r.work_on) })),
     ...overtime
       .filter((o) => o.staff_member_id === mineId)
       .map((o) => ({ id: `ot:${o.id}`, kind: 'Overtime', fact: `${dayLabel(o.work_on)} · ${minutesText(o.minutes)}`, status: status(DECISION_STATE(o.decision)), at: at(o.work_on) })),

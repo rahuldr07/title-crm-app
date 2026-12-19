@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { wallNow } from '@/shared/lib/clock'
 import { Banner } from '@/shared/ui/Banner'
 import { Status } from '@/shared/ui/Chip'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Kpi, Kpis, type KpiIcon } from '@/shared/ui/Kpi'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
 import { useServerNobody } from '@/domain/assignment/useServerNobody'
@@ -12,6 +13,7 @@ import { menuFor, whoOf } from '@/domain/auth/menu'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { statusKey, usd } from '@/domain/clients/clients.map'
+import { loadText } from '@/domain/assignment/loadRows'
 import { teamCounts } from '@/domain/orders/desk'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { viewQuery } from '@/domain/orders/ordersQuery'
@@ -25,10 +27,12 @@ import { useStaff } from '@/domain/people/roster'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { needsOf, oldestLate, serverWork, waitingNote } from './dashboard'
 import { BillTiles, BusiestClients, Money, OrderValue } from './MoneyGlance'
-import { Anniversaries, OverviewHead, WorkCards, Workload } from './Overview'
+import { Anniversaries, OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
+  const tile = (icon: KpiIcon, tint: 'blue' | 'plain' | 'green' | 'amber') => (reference ? {} : { icon, tint })
   const { me, can } = useSession()
   const book = useReportsBook()
   const orderBook = useOrderBook()
@@ -63,7 +67,7 @@ export function ServerDashboard() {
   const urgent = nobody?.urgent ?? 0
   const needs = needsOf({
     late: d.past_due,
-    oldestLate: oldestLate(late.rows, stageName),
+    oldestLate: oldestLate(late.rows, stageName, reference),
     nobody: nobody?.orders ?? 0,
     give: d.to_give_out ?? 0,
     firstCheckpoint: urgent ? `${urgent} cannot wait: a checkpoint is past or within 4 hours.` : undefined,
@@ -71,11 +75,13 @@ export function ServerDashboard() {
     look: teamCounts(others, at).look,
     mayPlace: can('assign'),
     mayDecide: menuFor(whoOf(me)).some((g) => g.t.some((t) => t.to === '/approvals')),
+    reference,
   })
   const ot = onTimeView(d.on_time)
   const stages = d.department_load.map((x) => ({
     id: x.department_id,
-    label: <Status code={statusKey(x.code)} name={x.name} />,
+    label: reference ? stageName(x.code) : <Status code={statusKey(x.code)} name={x.name} />,
+    ...(reference ? { sub: loadText(x.open_orders, x.people) } : {}),
     segs: [{ tone: 'accent' as const, value: x.open_orders }],
     value: x.open_orders,
     valueSub: x.late_orders ? `${x.late_orders} late` : undefined,
@@ -92,24 +98,29 @@ export function ServerDashboard() {
   return (
     <>
       {head}
-      <div className="mt-(--stack)">
-        <Kpis label="Today" variant="tile">
-          <Kpi title="Open orders" value={d.open_orders} icon="list" tint="blue" detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+      <div className={reference ? undefined : 'mt-(--stack)'}>
+        <Kpis label="Today" {...(reference ? {} : { variant: 'tile' as const })}>
+          <Kpi title="Open orders" value={d.open_orders} {...tile('list', 'blue')} detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
             title="Due in 4 hours"
             value={d.due_within_4h}
-            icon="clock"
-            tint="plain"
+            {...tile('clock', 'plain')}
             detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : undefined}
             hint="Open the orders due soon"
             onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })}
           />
-          <Kpi title="Sent today" value={d.throughput.delivered_today} icon="check" tint="green" detail={`${d.throughput.delivered_week} this week`} />
+          <Kpi
+            title="Sent today"
+            {...(reference ? { tone: 'ok' as const } : tile('check', 'green'))}
+            value={d.throughput.delivered_today}
+            detail={`${d.throughput.delivered_week} this week`}
+            hint="Open Orders › Delivered"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
+          />
           <Kpi
             title="On time, 30 days"
             value={pctText(ot.pct)}
-            icon="target"
-            tint="amber"
+            {...tile('target', 'amber')}
             tone={ot.meets === false ? 'warn' : undefined}
             detail={`Target: ${ot.target}%`}
             hint="Open Reports › Turnaround"
@@ -117,8 +128,7 @@ export function ServerDashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards needs={needs} stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} />
-      {load ? <Workload load={load} /> : null}
+      <WorkCards needs={needs} stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
       {priced && (d.money || d.top_clients.length) ? (
         <Money>
           {bill ? (
@@ -132,10 +142,17 @@ export function ServerDashboard() {
               invoices={bill.overdue_invoices}
             />
           ) : null}
-          <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
-            {d.money ? <OrderValue m={d.money} /> : null}
-            {d.top_clients.length ? <BusiestClients clients={d.top_clients} /> : null}
-          </div>
+          {reference ? (
+            <>
+              {d.money ? <div className={bill ? 'mt-(--stack)' : undefined}><OrderValue m={d.money} /></div> : null}
+              {d.top_clients.length ? <BusiestClients clients={d.top_clients} /> : null}
+            </>
+          ) : (
+            <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
+              {d.money ? <OrderValue m={d.money} /> : null}
+              {d.top_clients.length ? <BusiestClients clients={d.top_clients} /> : null}
+            </div>
+          )}
         </Money>
       ) : null}
       <Anniversaries wishes={wishes} title="Work anniversaries this week" />

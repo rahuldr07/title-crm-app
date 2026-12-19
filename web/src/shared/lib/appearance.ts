@@ -16,7 +16,10 @@ export const THEMES: readonly { id: ThemeId; name: string; mode: 'day' | 'night'
   { id: 'contrast-night', name: 'High contrast night', mode: 'night', why: 'Maximum legibility in the dark' },
 ]
 
+export type UiVariant = 'main' | 'reference'
+
 export interface Appearance {
+  ui: UiVariant
   mode: 'system' | 'day' | 'night'
   day: ThemeId
   night: ThemeId
@@ -40,6 +43,7 @@ function parsed(raw: string | null): Record<string, unknown> {
 function readAppearance(raw: string | null): Appearance {
   const read = raw === 'dark' ? { mode: 'night' } : raw === 'light' ? { mode: 'day' } : parsed(raw)
   return {
+    ui: read.ui === 'main' ? 'main' : 'reference',
     mode: read.mode === 'day' || read.mode === 'night' ? read.mode : 'system',
     day: themeOf(read.day, 'day'),
     night: themeOf(read.night, 'night'),
@@ -72,6 +76,18 @@ function keep(key: string, raw: string): void {
   }
 }
 
+function lookSheet(on: boolean): void {
+  if (typeof document.getElementById !== 'function') return
+  const had = document.getElementById('ui-reference')
+  if (!on) had?.remove()
+  if (!on || had) return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.id = 'ui-reference'
+  link.href = '/reference.css'
+  document.head.append(link)
+}
+
 const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
 
 const store = createStore<{ owner: string | null; value: Appearance; dark: boolean }>({
@@ -85,10 +101,12 @@ store.subscribe(() => {
   try {
     const { dataset } = document.documentElement
     dataset.theme = resolveTheme(value, dark)
+    dataset.ui = value.ui
     if (value.text === 'large') dataset.text = 'large'
     else delete dataset.text
     if (value.density === 'compact') dataset.density = 'compact'
     else delete dataset.density
+    lookSheet(value.ui === 'reference')
   } catch {
     return
   }
@@ -99,6 +117,8 @@ media?.addEventListener('change', (e) => store.update((s) => ({ ...s, dark: e.ma
 export const currentAppearance = (): Appearance => store.get().value
 
 export const useAppearance = (): Appearance => useStoreSlice(store, (s) => s.value)
+
+export const useVariant = (): UiVariant => useStoreSlice(store, (s) => s.value.ui)
 
 export const useThemeId = (): ThemeId => useStoreSlice(store, (s) => resolveTheme(s.value, s.dark))
 

@@ -3,6 +3,7 @@ GROUPS = {
     "auth": "foundation",
     "permissions": "foundation",
     "audit": "foundation",
+    "appearance": "foundation",
     "company": "master",
     "staff": "master",
     "clients": "master",

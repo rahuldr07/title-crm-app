@@ -30,19 +30,25 @@ export function billingView(asked: string | undefined): BillingView {
   return (asked && Object.hasOwn(OLD_VIEWS, asked) ? OLD_VIEWS[asked] : undefined) ?? 'month'
 }
 
-export const VIEWS: [BillingView, string][] = [
+const VIEWS: [BillingView, string][] = [
   ['month', 'This month'],
   ['invoices', 'All invoices'],
   ['unbilled', 'Unbilled orders'],
-  ['owed', 'Who owes what'],
+  ['owed', 'Outstanding payments'],
 ]
+
+const MAIN_LABELS: Partial<Record<BillingView, string>> = { owed: 'Who owes what' }
+
+export const viewsFor = (reference: boolean): [BillingView, string][] => (reference ? VIEWS : VIEWS.map(([v, l]) => [v, MAIN_LABELS[v] ?? l]))
+
+export const MAIN_STEP_TITLES: Partial<Record<BillStep, string>> = { pay: 'Payments in', overdue: 'Late from earlier months' }
 
 export const STEP_COPY: Record<BillStep, { title: string; now: string; none: string; tag: string }> = {
   bill: { title: 'Ready to bill', now: 'These clients are ready to bill for {m}. Every order sent to them in the month is counted once.', none: 'Every client is drafted.', tag: 'to do' },
   issue: { title: 'Check the drafts and issue them', now: 'A draft can still change. Issuing gives it a number and a due date and closes it to edits.', none: 'No drafts are waiting.', tag: 'to do' },
   send: { title: 'Send to the client', now: 'The invoice goes by email to the client’s billing contact.', none: 'Nothing is waiting to be sent.', tag: 'to do' },
-  pay: { title: 'Payments in', now: 'Record each payment when it reaches the bank. A part payment keeps the invoice open.', none: 'Nothing is out for payment yet.', tag: 'to do' },
-  overdue: { title: 'Late from earlier months', now: 'These are past their due date. Chase the client, and record the payment when it reaches the bank.', none: 'Nothing from earlier months is late.', tag: 'to chase' },
+  pay: { title: 'Payments to record', now: 'Record each payment when it reaches the bank. A part payment keeps the invoice open.', none: 'Nothing is out for payment yet.', tag: 'to do' },
+  overdue: { title: 'Overdue invoices from earlier months', now: 'These are past their due date. Chase the client, and record the payment when it reaches the bank.', none: 'Nothing from earlier months is late.', tag: 'to chase' },
 }
 
 export const stepText = (id: BillStep, state: StepState, month: string): string => (state === 'now' ? STEP_COPY[id].now.replace('{m}', month) : STEP_COPY[id].none)

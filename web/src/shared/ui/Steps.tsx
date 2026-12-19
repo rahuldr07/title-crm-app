@@ -2,13 +2,15 @@ import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Chip } from './Chip'
 import { Held } from './Held'
+import { useVariant } from '@/shared/lib/appearance'
 
 export type StepState = 'done' | 'now' | 'todo'
 export interface Step { id: string; title: string; tag?: string; text: ReactNode; state: StepState; body?: ReactNode; keep?: boolean; action?: ReactNode; undo?: ReactNode }
 
 const SAID: Record<StepState, string> = { done: 'Done', now: 'Now', todo: 'Not yet' }
+const SHOWN: Record<StepState, [string, 'v' | 'b' | 'n']> = { done: ['Done', 'v'], now: ['Current step', 'b'], todo: ['Pending', 'n'] }
 
-function Item({ s, n }: { s: Step; n: number }) {
+function Item({ s, n, status }: { s: Step; n: number; status?: boolean | undefined }) {
   const li = useRef<HTMLLIElement>(null)
   const was = useRef(s.state)
   const pressed = useRef(false)
@@ -40,6 +42,7 @@ function Item({ s, n }: { s: Step; n: number }) {
             </h2>
             {s.text ? <p>{s.text}</p> : null}
           </div>
+          {status ? <Chip kind={SHOWN[s.state][1]}>{SHOWN[s.state][0]}</Chip> : null}
           {s.state === 'now' && s.action ? (
             <Held fresh className="" onPress={press}>
               {s.action}
@@ -57,11 +60,13 @@ function Item({ s, n }: { s: Step; n: number }) {
   )
 }
 
-export function Steps({ label, steps }: { label: string; steps: Step[] }) {
+export function Steps({ label, steps, status }: { label: string; steps: Step[]; status?: boolean }) {
+  const reference = useVariant() === 'reference'
+  const shown = status && reference
   return (
     <ol className="tf-steps" aria-label={label}>
       {steps.map((s, i) => (
-        <Item key={s.id} s={s} n={i + 1} />
+        <Item key={s.id} s={s} n={i + 1} status={shown} />
       ))}
     </ol>
   )

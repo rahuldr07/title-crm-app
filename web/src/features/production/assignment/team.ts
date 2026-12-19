@@ -10,17 +10,29 @@ import { stageLabel } from '@/domain/orders/stageLabel'
 import { fmtDate, fmtTime, iso, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
-export type TeamTab = 'now' | 'load' | 'place' | 'give' | 'given'
+export type TeamTab = 'now' | 'load' | 'place' | 'give' | 'given' | 'monitor'
 
-export const TEAM_TABS: [TeamTab, string][] = [
+const TEAM_TABS: [TeamTab, string][] = [
+  ['now', 'Now'],
+  ['load', 'Today’s workload'],
+  ['place', 'Unassigned'],
+  ['give', 'Ready to assign'],
+  ['given', 'Assigned'],
+  ['monitor', 'Work monitor'],
+]
+
+const MAIN_TABS: [TeamTab, string][] = [
   ['now', 'Now'],
   ['load', 'Today’s load'],
   ['place', 'Nobody on it'],
   ['give', 'To give out'],
   ['given', 'Given out'],
+  ['monitor', 'Work monitor'],
 ]
 
-export const tabOf = (keyOrLabel: string | undefined): TeamTab => TEAM_TABS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'now'
+export const teamTabs = (reference: boolean): [TeamTab, string][] => (reference ? TEAM_TABS : MAIN_TABS)
+
+export const tabOf = (keyOrLabel: string | undefined): TeamTab => [...TEAM_TABS, ...MAIN_TABS].find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'now'
 
 const OLD_TABS: Record<string, TeamTab | 'Rules' | 'Levels'> = { Exceptions: 'place', Capacity: 'load', Rules: 'Rules', Levels: 'Levels' }
 
@@ -31,12 +43,23 @@ export function oldTeam(part: string | undefined, tab: string | undefined): { to
   return { to: '/team', search: next ? { tab: next } : {} }
 }
 
-export const TEAM_VIEWS: [TeamViewKey, string][] = [
+const TEAM_VIEWS: [TeamViewKey, string][] = [
+  ['all', 'Team members'],
+  ['look', 'Needs attention'],
+  ['working', 'Checked in now'],
+  ['away', 'Away today'],
+]
+
+const MAIN_VIEWS: [TeamViewKey, string][] = [
   ['all', 'Everyone else'],
   ['look', 'Needs a look'],
   ['working', 'Checked in now'],
   ['away', 'Away today'],
 ]
+
+export const teamViews = (reference: boolean): [TeamViewKey, string][] => (reference ? TEAM_VIEWS : MAIN_VIEWS)
+
+export const VIEW_NOTES: Record<TeamViewKey, string> = { all: 'Excludes you', look: 'Review workload', working: 'Currently checked in', away: 'On leave or off shift' }
 
 export const viewOf = (key: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k]) => k === key)?.[0] ?? 'all'
 

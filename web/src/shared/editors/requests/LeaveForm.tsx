@@ -22,6 +22,7 @@ import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from './noteTone'
 import { hasQuota, noticeText } from './leaveText'
 import { LeaveSummary } from './LeaveSummary'
+import { OthersOnLeave } from './OthersOnLeave'
 import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
@@ -167,6 +168,8 @@ export function LeaveForm({
           <Textarea field id="lvR" rows={2} />
         </Field>
       </Fields>
+
+      <OthersOnLeave personId={personId} start={start} end={end} />
 
       {swapDays.length ? (
         <NoteBanner note={{ kind: 'r', title: `Your shift swap on ${swapDays.join(', ')} is still waiting.`, body: 'Cancel it on My time if you take leave that day.' }} />

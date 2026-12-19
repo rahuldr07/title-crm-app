@@ -13,6 +13,7 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 import { BarList, Legend } from '@/shared/ui/BarCharts'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { useLiveWork } from '@/domain/orders/liveWork'
+import { useVariant } from '@/shared/lib/appearance'
 
 export interface WorkItem {
   o: Arrival
@@ -155,13 +156,14 @@ export function useWorkFilter() {
 }
 
 export function DeptChart() {
+  const reference = useVariant() === 'reference'
   const stageName = useStageName()
   const rows = useLiveWork().depts.filter((x) => x.tot)
   if (!rows.length) return null
   return (
     <Card top={18}>
       <CardHead
-        title="Stage tasks finished, by department"
+        title={reference ? 'Department progress' : 'Stage tasks finished, by department'}
         actions={
           <Legend
             items={[

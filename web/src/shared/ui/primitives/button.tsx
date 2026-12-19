@@ -18,7 +18,7 @@ export const buttonVariants = cva('', {
       urgent: 'tf-chip tf-chip--urgent',
       waiting: 'tf-chip tf-chip--waiting',
       eyebrow:
-        'inline-flex min-h-8 items-center gap-1.5 self-start rounded-ctl text-13 font-semibold text-foreground transition-[color] duration-150 ease-[ease] hover:text-primary pointer-coarse:min-h-11 max-[639px]:min-h-11 min-[821px]:hidden print:hidden',
+        'inline-flex min-h-8 items-center gap-1.5 self-start rounded-ctl text-13 font-semibold text-foreground transition-[color] duration-(--duration-eyebrow) ease-[ease] hover:text-primary pointer-coarse:min-h-11 max-[639px]:min-h-11 min-[821px]:hidden print:hidden',
     },
     size: {
       sm: 'tf-btn--sm',

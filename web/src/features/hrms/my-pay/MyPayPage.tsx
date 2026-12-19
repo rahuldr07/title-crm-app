@@ -1,4 +1,6 @@
 import { PAYMONTHS } from '@/data/hrms'
+import { useVariant } from '@/shared/lib/appearance'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { OWNER_ROLE } from '@/domain/auth/permissions'
 import { useStaff } from '@/domain/people/roster'
@@ -44,6 +46,7 @@ function ClaimFromSearch({ open }: { open: () => void }) {
 const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
 function SeedMyPay() {
+  const reference = useVariant() === 'reference'
   const { me } = useSession()
   const go = useGo()
   const { openModal, closeModal, toast } = useUi()
@@ -120,7 +123,7 @@ function SeedMyPay() {
       <ClaimFromSearch open={claim} />
       <PageHead
         title="My pay"
-        sub="Only you, Payroll and the admin see this page."
+        sub={reference ? 'View salary payments, payslips and expense claims.' : 'Only you, Payroll and the admin see this page.'}
         actions={<Btn onClick={claim}>File a claim</Btn>}
         more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open. One at a time.' : null, onSelect: () => ask('loan') }]}
       />
@@ -129,20 +132,21 @@ function SeedMyPay() {
           {latest && newest ? (
             <LatestPay month={newest} {...shownPay(payFigures({ gross: latest.gross, taken: latest.totalDed, claims: latest.claims, net: latest.net }), inr)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
           ) : null}
+          <BestPerformer />
           <ComingNext month={month} rows={coming} show={inr} before={pending.filter((m) => m !== month).map((m) => `${m} is still with payroll`).join(' · ') || undefined} />
           <section aria-labelledby="my-payslips">
-            <SectionHead id="my-payslips">Payslips</SectionHead>
+            <SectionHead id="my-payslips">{reference ? 'Payslip history' : 'Payslips'}</SectionHead>
             <DataTable
               noun="payslips"
               min={560}
               mobile="cards"
               cols={[
                 { l: 'Month', w: 150, f: 0, card: 'primary' },
-                { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
-                { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
+                { l: reference ? 'Gross earnings' : 'Earned', w: 120, f: 0, num: true, card: 'hide' },
+                { l: reference ? 'Deductions' : 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
                 ...(claimed ? [{ l: PAY_WORDS.claims, w: 120, f: 0, num: true, card: 'hide' as const }] : []),
                 { l: PAY_WORDS.paid, w: 140, f: 0, num: true, card: 'secondary' },
-                { l: '', sort: false, pin: 'end' },
+                { l: reference ? 'Actions' : '', sort: false, pin: 'end' },
               ]}
               rows={published.map((m) => {
                 const s = payslipOf(me, m)
@@ -166,12 +170,12 @@ function SeedMyPay() {
                   ],
                 }
               })}
-              footer={[`Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), ...(claimed ? [mono(sum('claims'))] : []), mono(sum('net')), '']}
+              footer={[reference ? `Total · ${slips.length === 1 ? '1 month' : `${slips.length} months`}` : `Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), ...(claimed ? [mono(sum('claims'))] : []), mono(sum('net')), '']}
               emptyText="Nothing published yet. A payslip appears here once payroll for its month is published."
             />
             {year && newest ? (
               <Note top={10}>
-                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} paid to account, and {inr(year.tds)} tax taken off.
+                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} paid to account{reference ? ' · ' : ', and '}{inr(year.tds)} tax {reference ? 'deducted' : 'taken off'}.
               </Note>
             ) : null}
           </section>

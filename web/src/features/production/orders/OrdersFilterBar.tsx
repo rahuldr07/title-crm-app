@@ -62,6 +62,7 @@ export function OrdersFilterBar({
   noun,
   menu,
   lead,
+  views,
   saved,
   active,
 }: {
@@ -81,6 +82,7 @@ export function OrdersFilterBar({
   noun: string
   menu?: ReactNode
   lead?: ReactNode
+  views?: ReactNode
   saved: readonly string[]
   active: string | undefined
 }) {
@@ -138,7 +140,7 @@ export function OrdersFilterBar({
     })
   return (
     <FilterBar
-      views={lead}
+      views={lead ?? views}
       mode="chips"
       label="Filter the orders"
       search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery, ref: searchRef }}
@@ -165,6 +167,11 @@ export function OrdersFilterBar({
       {...(any && !active ? { onSave: askName } : {})}
       view={
         <span className="inline-flex items-center gap-3">
+          {any ? (
+            <Btn variant="outline" onClick={onClear}>
+              Reset all filters
+            </Btn>
+          ) : null}
           {active ? (
             <Btn
               variant="ghost"

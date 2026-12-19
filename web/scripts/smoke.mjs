@@ -17,7 +17,7 @@ const ONLY = process.env.SMOKE_ROUTES
 const routes = ONLY ? ONLY.split(',') : [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
   '/reports', '/company', '/leads', '/billing', '/mywork', '/intake',
-  '/commitment', '/leave', '/payslips', '/hiring', '/petty', '/integ', '/onboard',
+  '/commitment', '/leave', '/payslips', '/hiring', '/performance', '/petty', '/integ', '/onboard',
   '/signin', '/forgot-password', '/invite', '/reset-password', '/recover', '/myperf', '/mypay', '/team', '/orders/new', '/orders/4192254-2',
   '/leave/calendar', '/loans', '/loans/new', '/loans/L1',
   '/',

@@ -10,6 +10,7 @@ import { orderAsEdited, orderById, type OrderActor } from '@/domain/orders/order
 import { setOrderField } from '@/domain/orders/orderWrites'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
 import { stageKind } from '@/domain/orders/statusGlyph'
+import { BOARD_FOLD } from '@/domain/orders/stageCounts'
 import { now } from '@/shared/lib/clock'
 import { TZ, fmtTime } from '@/shared/lib/format'
 import { Chip, LateChip } from '@/shared/ui/Chip'
@@ -20,6 +21,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { ProductCode } from './ProductCode'
 import { ReasonForm } from './detail/StepForms'
 import { withOf, yourPart } from './orderRows'
+import { capped } from './boardCap'
 import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay, retiredRefusal } from './orderBoard'
 
 function CardDue({ o }: { o: Order }) {
@@ -56,7 +58,9 @@ function WaitAsk({ me, o, to, name, close }: { me: OrderActor; o: Order; to: str
   )
 }
 
-export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly Order[]; onOpen: (id: string) => void; nameOf: (id: string) => string; at: Date }) {
+const CAP = 5
+
+export function OrdersBoard({ orders, onOpen, onAll, nameOf, at }: { orders: readonly Order[]; onOpen: (id: string) => void; onAll: (stage: string) => void; nameOf: (id: string) => string; at: Date }) {
   const { me, can } = useSession()
   const lead = can('all')
   const statuses = useStatuses()
@@ -64,12 +68,23 @@ export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly O
   const open = orders.filter(isOpen)
   const retired = useWorkflow().statuses.flatMap((s) => (s.retired ? [statusKey(s.code)] : []))
   const columns = boardColumns(statuses, open.map((o) => o.stt))
+  const { shown, counts } = capped(open, boardColumnOf, CAP)
   return (
     <Kanban
       label="Orders by stage, scrolls sideways"
-      columns={columns.map(([key, [name]]) => ({ key, label: name, empty: `No open orders are on ${name}.` }))}
+      columns={columns.map(([key, [name]]) => ({
+        key,
+        label: name,
+        empty: `No open orders are on ${name}.`,
+        count: counts.get(key) ?? 0,
+        more: (counts.get(key) ?? 0) > CAP ? (
+          <LinkButton className="tf-board__more justify-self-start text-13" label={`View all ${counts.get(key)} orders on ${name}`} onClick={() => onAll([key, ...Object.keys(BOARD_FOLD).filter((k) => BOARD_FOLD[k] === key)].join('|'))}>
+            View all {counts.get(key)} →
+          </LinkButton>
+        ) : undefined,
+      }))}
       lanes={boardLanes(columns)}
-      items={open}
+      items={shown}
       idOf={(o) => o.id}
       columnOf={boardColumnOf}
       nameOf={(o) => `Order ${o.id}`}
@@ -91,7 +106,7 @@ export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly O
               {o.id}
             </LinkButton>
             <span className="text-13">{o.prop || [o.co, o.st].filter(Boolean).join(', ')}</span>
-            <span className="text-13">
+            <span className="text-13 text-ink2">
               {o.cl} · <ProductCode code={o.pr} />
             </span>
             {mine === null ? null : (
@@ -101,10 +116,8 @@ export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly O
                 </Chip>
               </span>
             )}
-            <span className="flex items-end justify-between gap-2">
-              {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
-              <span className="min-w-0 truncate text-13 text-ink2">{w.who}</span>
-            </span>
+            {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
+            <span className="min-w-0 truncate text-13 text-ink2">{w.who}</span>
           </>
         )
       }}

@@ -11,6 +11,7 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Radio, Select, Switch, Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { PasswordInput } from '@/shared/ui/PasswordInput'
+import { CodeBoxes } from '@/shared/ui/CodeBoxes'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { ActionBar, Field, Fields, Form, FormActions, FormAlert, ReadOnly, SaveState } from '@/shared/ui/Form'
@@ -34,6 +35,16 @@ const SearchIcon = () => (
 )
 
 const noop = () => undefined
+
+function OneTimeCode() {
+  const [code, setCode] = useState('28')
+  return (
+    <div className="grid gap-1">
+      <span className="text-sm font-semibold">Code from the app</span>
+      <CodeBoxes value={code} onChange={setCode} onDone={setCode} />
+    </div>
+  )
+}
 
 function Pickers() {
   const staff = useStaff()
@@ -196,6 +207,7 @@ export function FieldsSection() {
         <Field label="Password">
           <PasswordInput field placeholder="Show or hide it; Caps Lock is flagged" />
         </Field>
+        <OneTimeCode />
         <Field label="Parcel">
           <ReadOnly>58-014-212</ReadOnly>
         </Field>

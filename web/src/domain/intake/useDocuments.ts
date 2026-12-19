@@ -111,7 +111,7 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
       buyers: parties.borrower ? split(parties.borrower) : (latest?.buyers ?? []),
       readings: latest?.readings ?? {},
       instructions: latest?.instructions.length ? latest.instructions : typed(o.instr),
-      legal_description: latest?.legal_description ?? null,
+      legal_description: parties.legal || latest?.legal_description || null,
       lender: latest?.lender ?? null,
       former_names: latest?.former_names ?? [],
       revised: applied ? { at: new Date(applied.message.received_at), fields: applied.changes.map((c) => c.field) } : null,

@@ -1,4 +1,6 @@
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { useVariant } from '@/shared/lib/appearance'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { inr2 } from '@/domain/company/money'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
@@ -32,6 +34,7 @@ import { PAY_WORDS } from '@/domain/payroll/payWords'
 const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
 export function ServerMyPay() {
+  const reference = useVariant() === 'reference'
   const go = useGo()
   const book = usePayrollBook()
   const loansBook = useLoansBook()
@@ -79,7 +82,7 @@ export function ServerMyPay() {
 
   return (
     <>
-      <PageHead title="My pay" sub="Only you, Payroll and the admin see this page." more={[{ label: 'Ask for a loan', refused, onSelect: () => ask('loan') }]} />
+      <PageHead title="My pay" sub={reference ? 'View salary payments, payslips and expense claims.' : 'Only you, Payroll and the admin see this page.'} more={[{ label: 'Ask for a loan', refused, onSelect: () => ask('loan') }]} />
       <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack)', side && 'min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {unread ? (
@@ -95,10 +98,11 @@ export function ServerMyPay() {
           ) : (
             <LatestPay month={monthName(newest.month)} {...shownPay(payFigures({ gross: num(newest.gross), taken: num(newest.deductions), claims: latest.data?.payslip_id === newest.payslip_id ? num(latest.data.reimbursed) : 0, net: num(newest.net) }), inr2)} onOpen={() => openPayslip(newest.month)} />
           )}
+          <BestPerformer />
           <ComingNext month={monthName(month)} rows={coming} show={inr2} />
           {newest && !unread ? (
             <section aria-labelledby="my-payslips">
-              <SectionHead id="my-payslips">Payslips</SectionHead>
+              <SectionHead id="my-payslips">{reference ? 'Payslip history' : 'Payslips'}</SectionHead>
               <Fault text={fault} />
               <DataTable
                 noun="payslips"
@@ -106,10 +110,10 @@ export function ServerMyPay() {
                 mobile="cards"
                 cols={[
                   { l: 'Month', w: 150, f: 0, card: 'primary' },
-                  { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
-                  { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
+                  { l: reference ? 'Gross earnings' : 'Earned', w: 120, f: 0, num: true, card: 'hide' },
+                  { l: reference ? 'Deductions' : 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
                   { l: PAY_WORDS.paid, w: 140, f: 0, num: true, card: 'secondary' },
-                  { l: '', sort: false, pin: 'end' },
+                  { l: reference ? 'Actions' : '', sort: false, pin: 'end' },
                 ]}
                 rows={list.map((s) => ({
                   id: s.payslip_id,
@@ -134,12 +138,12 @@ export function ServerMyPay() {
                     },
                   ],
                 }))}
-                footer={[`Total of ${list.length === 1 ? 'this month' : `these ${list.length} months`}`, mono(total('gross')), mono(total('deductions')), mono(total('net')), '']}
+                footer={[reference ? `Total · ${list.length === 1 ? '1 month' : `${list.length} months`}` : `Total of ${list.length === 1 ? 'this month' : `these ${list.length} months`}`, mono(total('gross')), mono(total('deductions')), mono(total('net')), '']}
                 emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
               />
               {ytd ? (
                 <Note top={10}>
-                  {fyOf(new Date(Number(newest.month.slice(0, 4)), Number(newest.month.slice(5, 7)) - 1, 1))} (April to March) so far: {rupees(ytd.net)} paid to account, and {rupees(ytd.tds)} tax taken off.
+                  {fyOf(new Date(Number(newest.month.slice(0, 4)), Number(newest.month.slice(5, 7)) - 1, 1))} (April to March) so far: {rupees(ytd.net)} paid to account{reference ? ' · ' : ', and '}{rupees(ytd.tds)} tax {reference ? 'deducted' : 'taken off'}.
                 </Note>
               ) : null}
             </section>

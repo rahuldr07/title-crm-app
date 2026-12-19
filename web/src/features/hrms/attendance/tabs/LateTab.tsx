@@ -18,6 +18,10 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 import { Seg } from '@/shared/ui/Seg'
 import { Held } from '@/shared/ui/Held'
 import { useState } from 'react'
+import { Select } from '@/shared/ui/Controls'
+import { inBar } from '@/shared/ui/style'
+import { useStageName } from '@/domain/company/naming'
+import { useVariant } from '@/shared/lib/appearance'
 
 const REPEAT_AT = 3
 
@@ -37,8 +41,11 @@ export function LateTab({
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
+  const reference = useVariant() === 'reference'
   const [part, setPart] = useState<'people' | 'punches'>('punches')
+  const stageName = useStageName()
   const [touched, setTouched] = useState<string[]>([])
+  const [order, setOrder] = useState<'date' | 'name' | 'team'>('date')
   const showPeople = part === 'people'
   const showPunches = part === 'punches'
 
@@ -58,6 +65,11 @@ export function LateTab({
   const pick = (x: (typeof open)[number]) =>
     filter === 'repeat' ? repeat.some((r) => r.p.id === x.who) : filter === 'unexplained' ? !x.why : filter !== 'waived'
   const rows = clock.late.filter((x) => (filter === 'waived' ? x.waived : !x.waived && pick(x)) || keep(x))
+
+  const teamOf = (id: string) => stageName(list.find((p) => p.id === id)?.dep[0] ?? '')
+  const sorted = [...rows].sort((a, b) =>
+    order === 'name' ? whoName(a.who).localeCompare(whoName(b.who)) || +b.d - +a.d : order === 'team' ? teamOf(a.who).localeCompare(teamOf(b.who)) || whoName(a.who).localeCompare(whoName(b.who)) : +b.d - +a.d,
+  )
 
   const filters: [string, string, number][] = [
     ['all', 'All', open.length],
@@ -79,7 +91,7 @@ export function LateTab({
           tone="warning"
           title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late ${REPEAT_AT} or more times, often enough to be a pattern`}
           action={
-            <Btn variant="outline" size="sm" onClick={() => {
+            <Btn variant={reference ? 'primary' : 'outline'} size="sm" onClick={() => {
               setPart('punches')
               pickFilter('repeat')
             }}>
@@ -103,11 +115,10 @@ export function LateTab({
       <>
       <DataTable
         noun="people"
-       
         min={880}
         mobile="cards"
         cols={[
-          { l: 'Name', w: 200, f: 0, card: 'primary' },
+          { l: 'Name', w: reference ? 180 : 200, f: 0, card: 'primary' },
           { l: 'Shift (IST)', w: 130, f: 0 },
           { l: 'Times', w: 90, f: 0, card: 'secondary' },
           { l: 'Total late', w: 100, f: 0, card: 'secondary' },
@@ -165,24 +176,25 @@ export function LateTab({
             {label}
           </Pill>
         ))}
+        <Select label="Sort by" className={inBar} value={order} onChange={setOrder} options={[['date', 'Sort: date, newest first'], ['name', 'Sort: name'], ['team', 'Sort: team']]} />
       </>} />
       <Held>
       <DataTable
         mobile="cards"
        
         noun="late punches"
-        min={900}
+        min={reference ? 800 : 900}
         cols={[
-          { l: 'Date', w: 110, f: 0 },
-          { l: 'Who', w: 180, f: 0 },
-          { l: 'Shift', w: 120, f: 0 },
-          { l: 'Due in (IST)', w: 110, f: 0 },
-          { l: 'Punched (IST)', w: 110, f: 0 },
-          { l: 'Late by', w: 90, f: 0 },
+          { l: 'Date', w: reference ? 100 : 110, f: 0 },
+          { l: 'Who', w: reference ? 160 : 180, f: 0 },
+          reference ? { l: 'Shift', w: 100, f: 0, hideBelow: 'xl' } : { l: 'Shift', w: 120, f: 0 },
+          { l: 'Due in (IST)', w: reference ? 90 : 110, f: 0 },
+          { l: 'Punched (IST)', w: reference ? 100 : 110, f: 0 },
+          { l: 'Late by', w: reference ? 70 : 90, f: 0 },
           { l: 'Reason given' },
           { l: '', w: 100, f: 0, sort: false },
         ]}
-        rows={rows.map((x) => ({
+        rows={sorted.map((x) => ({
           id: x.id,
           c: [
             { v: fmtDate(x.d), sort: +x.d },
